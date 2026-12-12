@@ -1,11 +1,12 @@
 {
   "name": "aether-bot",
-  "version": "3.4.1",
+  "version": "3.5.0",
   "description": "Aether — modular all-in-one Discord bot",
   "main": "src/app.js",
   "type": "module",
   "scripts": {
     "start": "node src/app.js",
+    "commands:build": "node scripts/command-directory.js",
     "music:check": "node scripts/check-lavalink.js",
     "test": "node --test",
     "migrate": "node scripts/migrate.js apply",

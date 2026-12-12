@@ -23,6 +23,25 @@
   nav?.addEventListener('click', e => {
     if (e.target.closest('a')) closeMenu();
   });
+  // The public page remains useful when the bot's image proxy is stopped.
+  const map = document.querySelector('.front-map img');
+  if (map) {
+    let attemptedOfficial = false;
+    function recoverMap() {
+      if (!attemptedOfficial) {
+        attemptedOfficial = true;
+        map.src = 'https://api.erlc.gg/maps/fall_postals.png';
+        return;
+      }
+      map.removeEventListener('error', recoverMap);
+      map.closest('figure').querySelector('figcaption').textContent = 'Postal map temporarily unavailable';
+      map.closest('figure').querySelector('.front-map-title span').textContent = 'Liberty County at dusk';
+      map.alt = '';
+      map.src = '/assets/liberty-dusk-small.webp';
+    }
+    map.addEventListener('error', recoverMap);
+    if (map.complete && !map.naturalWidth) recoverMap();
+  }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(entries => {

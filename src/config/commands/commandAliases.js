@@ -138,7 +138,7 @@ export const subcommandAliases = {
  */
 export function resolveCommandAlias(commandName) {
     const normalized = commandName.toLowerCase();
-    return commandAliases[normalized] || commandName;
+    return Object.hasOwn(commandAliases, normalized) ? commandAliases[normalized] : commandName;
 }
 
 /**
@@ -148,5 +148,5 @@ export function resolveCommandAlias(commandName) {
  */
 export function resolveSubcommandAlias(subcommandName) {
     const normalized = subcommandName.toLowerCase();
-    return subcommandAliases[normalized] || subcommandName;
+    return Object.hasOwn(subcommandAliases, normalized) ? subcommandAliases[normalized] : subcommandName;
 }

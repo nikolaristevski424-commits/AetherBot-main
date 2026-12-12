@@ -13,12 +13,16 @@ import { decryptErlcKey, encryptErlcKey, isEncryptedErlcKey } from './erlcKeyEnc
 import { AetherError, ErrorTypes, wrapServiceBoundary } from '../../utils/errorHandler.js';
 import { logger } from '../../utils/logger.js';
 
-function userMessageForErlcError(error) {
+function userMessageForErlcError(error, operation) {
     switch (error.kind) {
         case 'auth':
             return 'That ER:LC server key looks invalid, expired, or banned. Re-run `/erlc setup` with a fresh key from your private server settings.';
         case 'application_required':
-            return 'PRC requires Aether’s global application key on the bot host to read this server.';
+            return 'Check Aether’s PRC application key on the bot host.';
+        case 'restricted':
+            return 'PRC restricts this operation for this private server.';
+        case 'invalid_command':
+            return 'ER:LC rejected the command syntax. Check the command and its arguments.';
         case 'offline':
             return 'The private server is currently offline (no players in-game). Live status/commands need at least one player in the server.';
         case 'outdated_module':
@@ -26,7 +30,9 @@ function userMessageForErlcError(error) {
         case 'rate_limited':
             return `This is being rate limited right now — try again in about ${Math.ceil((error.retryAfterMs || 5000) / 1000)}s.`;
         case 'network':
-            return "Couldn't reach the ER:LC API right now. Try again shortly.";
+            return operation === 'runServerCommand'
+                ? 'Could not confirm whether ER:LC received the command. Check in-game before retrying.'
+                : "Couldn't reach the ER:LC API right now. Try again shortly.";
         default:
             return 'The ER:LC API returned an error. Try again, and let staff know if this keeps happening.';
     }
@@ -37,7 +43,7 @@ function toAetherError(error, { operation }) {
         return new AetherError(
             `erlcService.${operation} failed: ${error.message}`,
             error.kind === 'auth' || error.kind === 'rate_limited' ? ErrorTypes.VALIDATION : ErrorTypes.NETWORK,
-            userMessageForErlcError(error),
+            userMessageForErlcError(error, operation),
             { erlcErrorKind: error.kind, erlcErrorCode: error.code, retryAfterMs: error.retryAfterMs },
         );
     }
@@ -145,6 +151,7 @@ async function requireConfig(guildId) {
             'erlcService: no server key configured',
             ErrorTypes.VALIDATION,
             'ER:LC isn\'t set up for this server yet. Run `/erlc setup` with your private server\'s API key first.',
+            { erlcErrorKind: 'unconfigured' },
         );
     }
     return config;

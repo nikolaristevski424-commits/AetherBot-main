@@ -1,6 +1,7 @@
 // commandAccessService.js
 
 import { getGuildConfig, updateGuildConfig } from './config/guildConfig.js';
+import { currentCommand, previousCommand } from '../config/commands/commandGroups.js';
 import {
   normalizeCategoryKey,
   formatCategoryName,
@@ -109,7 +110,7 @@ export function isProtectedCommand(commandName) {
 }
 
 export function isCommandEnabledInConfig(config, commandName, category) {
-  const normalizedName = String(commandName || '').toLowerCase();
+  const normalizedName = currentCommand(String(commandName || '').toLowerCase());
 
   // Check if it's a subcommand (contains space)
   const isSubcommand = normalizedName.includes(' ');
@@ -124,7 +125,7 @@ export function isCommandEnabledInConfig(config, commandName, category) {
   const disabledCategories = normalizeToggleRecord(config?.disabledCategories);
 
   // Check if the specific command/subcommand is disabled
-  if (disabledCommands[normalizedName]) {
+  if (disabledCommands[normalizedName] || disabledCommands[previousCommand(normalizedName)]) {
     return false;
   }
 
@@ -146,7 +147,7 @@ export async function isCommandEnabled(client, guildId, commandName, category = 
   let resolvedCategory = category;
 
   if (!resolvedCategory) {
-    const command = client.commands.get(commandName);
+    const command = client.commands.get(currentCommand(commandName).split(' ')[0]);
     resolvedCategory = command?.category || 'Core';
   }
 
@@ -249,6 +250,7 @@ export async function enableCommand(client, guildId, commandName, context = {}) 
   const config = await getGuildConfig(client, guildId, context);
   const disabledCommands = normalizeToggleRecord(config?.disabledCommands);
   delete disabledCommands[normalizedName];
+  delete disabledCommands[previousCommand(normalizedName)];
 
   await persistAccessConfig(client, guildId, { disabledCommands }, context);
   return { commandName: normalizedName, enabled: true };
@@ -299,6 +301,7 @@ export async function resetCategoryCommands(client, guildId, categoryKey, contex
 
   for (const command of category.commands) {
     delete disabledCommands[command.name.toLowerCase()];
+    delete disabledCommands[previousCommand(command.name.toLowerCase())];
   }
 
   await persistAccessConfig(client, guildId, { disabledCommands }, context);

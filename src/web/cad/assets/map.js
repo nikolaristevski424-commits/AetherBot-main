@@ -133,7 +133,16 @@ function renderRoster(entries, message) {
 
 export function renderCadMap(data) {
   const previousGuild = snapshot?.guild?.id;
-  if (previousGuild && previousGuild !== data?.guild?.id) clearDetails();
+  if (previousGuild && previousGuild !== data?.guild?.id) {
+    clearDetails();
+    el('cadMapSearch').value = '';
+    currentFilter = el('cadMapFilter').value = 'all';
+    el('cadCalibrationLabel').value = '';
+    pendingLandmark = null;
+    zoom = 1;
+    panX = panY = 0;
+    applyTransform();
+  }
   snapshot = data;
   const state = data?.state || {};
   const live = getPlayerSnapshot(state);
@@ -147,7 +156,7 @@ export function renderCadMap(data) {
   const status = el('cadMapState');
   const message = tracking?.message && tracking.status !== 'current' ? `${note}. ${tracking.message}` : note;
   if (status.textContent !== message) status.textContent = message;
-  status.dataset.state = live.status;
+  status.dataset.state = live.status === 'current' && tracking?.message ? 'delayed' : live.status;
   el('cadMapPlayerCount').textContent = String(count);
   el('cadMapLocatedCount').textContent = String(located);
   el('cadMapCallCount').textContent = String((state.calls || []).filter(call => call.status !== 'closed').length);
@@ -168,10 +177,18 @@ export function renderCadMap(data) {
   }
 }
 
-export function focusCadMapPlayer(id) {
-  const item = markers.find(marker => marker.key === 'player:' + id);
-  if (!item) return false;
+export function focusCadMapMarker(key) {
+  if (!snapshot?.permissions?.dispatch) return false;
+  el('cadMapSearch').value = '';
+  currentFilter = el('cadMapFilter').value = 'all';
+  follow = false;
+  renderCadMap(snapshot);
+  const item = markers.find(marker => marker.key === key);
+  if (!item?.point) return false;
   showMarker(item, true);
+  const pin = el('cadMapPins').querySelector('button.selected');
+  pin?.focus({ preventScroll: true });
+  el('cadMapStage').scrollIntoView({ block: 'nearest' });
   return true;
 }
 
@@ -224,6 +241,7 @@ function updateCalibrationPanel(data, players) {
 }
 async function sendCalibration(anchors) {
   if (savingCalibration || !snapshot?.guild?.id) return;
+  const guild = snapshot.guild.id;
   savingCalibration = true;
   try {
     const response = await fetch(`/cad/api/guilds/${encodeURIComponent(snapshot.guild.id)}/mdt/calibration`, {
@@ -231,12 +249,15 @@ async function sendCalibration(anchors) {
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ anchors }),
     });
     const result = await response.json().catch(() => ({}));
+    if (snapshot?.guild?.id !== guild || !snapshot?.permissions?.manager) return;
     if (!response.ok) throw new Error(result.error || `Calibration rejected (${response.status})`);
     snapshot.calibration = result.calibration.anchors;
     snapshot.mapTransform = result.calibration.transform;
     pendingLandmark = null;
     renderCadMap(snapshot);
-  } catch (error) { calibrationMessage(error.message, true); }
+  } catch (error) {
+    if (snapshot?.guild?.id === guild) calibrationMessage(error.message, true);
+  }
   finally { savingCalibration = false; }
 }
 

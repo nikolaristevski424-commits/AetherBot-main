@@ -24,9 +24,9 @@ export const getDisabledCommands = wrapServiceBoundary(async function getDisable
 });
 
 /** Returns the disabled entry ({ name, reason, disabledAt }) or null if the command is enabled. */
-export async function getDisabledCommandEntry(commandName) {
+export async function getDisabledCommandEntry(...names) {
     const disabled = await getFromDb(getDisabledCommandsKey(), []);
-    return disabled.find((c) => c.name === commandName) || null;
+    return disabled.find((c) => c.name && names.includes(c.name)) || null;
 }
 
 export async function isCommandDisabledByDeveloper(commandName) {

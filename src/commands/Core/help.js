@@ -9,12 +9,7 @@ import { createEmbed } from "../../utils/embeds.js";
 import {
     createSelectMenu,
 } from "../../utils/components.js";
-import fs from "fs/promises";
-import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const CATEGORY_SELECT_ID = "help-category-select";
 const ALL_COMMANDS_ID = "help-all-commands";
@@ -50,13 +45,8 @@ function formatCategoryName(rawCategory) {
 }
 
 export async function createInitialHelpMenu(client) {
-    const commandsPath = path.join(__dirname, "../../commands");
-    const categoryDirs = (
-        await fs.readdir(commandsPath, { withFileTypes: true })
-    )
-        .filter((dirent) => dirent.isDirectory())
-        .map((dirent) => dirent.name)
-        .sort();
+    const categoryDirs = [...new Set([...client.commands.values()].map(cmd => cmd.category))]
+        .filter(category => category && category !== 'Developer').sort();
 
     const options = [
         {
@@ -77,35 +67,17 @@ export async function createInitialHelpMenu(client) {
 
     const botName = client?.user?.username || "Bot";
     const embed = createEmbed({
-        title: `📖 ${botName} Help`,
-        description: 'Set up your server, pick what to enable, then browse commands below.',
+        title: botName + ' · Command guide',
+        description: 'Choose a category to see the actions you can run in Discord.',
         color: 'primary',
-        thumbnail: client.user?.displayAvatarURL?.({ size: 1024 }),
+        thumbnail: client.user?.displayAvatarURL?.({ size: 128 }),
         fields: [
-            {
-                name: '🚀 Getting Started',
-                value: [
-                    '**1. Launch setup** — Run `/configwizard` to configure prefix, mod role, and logs.',
-                    '**2. Enable systems** — Use `/commands dashboard` to turn categories on or off.',                    '**3. Browse commands** — Use the menu below to view categories and commands.',
-                ].join('\n'),
-                inline: false,
-            },
-            {
-                name: 'ℹ️ How It Works',
-                value: [
-                    '• Dashboard commands manage each feature visually',
-                    '• Settings are saved per server',
-                    '• Slash commands and prefixes both work once enabled',
-                ].join('\n'),
-                inline: false,
-            },
+            { name: 'Set up a server', value: 'Start with `/configwizard`. Choose modules in `/commands dashboard`.' },
+            { name: 'Dispatch a call', value: 'Open `/cad dashboard` or check current positions with `/cad map`.' },
+            { name: 'Everyday shortcuts', value: '`/wallet balance` · `/earn daily` · `/lookup user` · `/aether ping`' },
         ],
     });
-
-    embed.setFooter({ 
-        text: "Made with ❤️" 
-    });
-    embed.setTimestamp();
+    embed.setFooter({ text: 'Availability depends on server settings and your Discord roles.' });
 
     const bugReportButton = new ButtonBuilder()
         .setCustomId(BUG_REPORT_BUTTON_ID)
@@ -122,7 +94,7 @@ export async function createInitialHelpMenu(client) {
 
     const selectRow = createSelectMenu(
         CATEGORY_SELECT_ID,
-        "Select to view the commands",
+        "Browse by category",
         options,
     );
 

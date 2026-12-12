@@ -18,7 +18,7 @@ import { runSafeTask, handleTaskError, ErrorCodes } from './utils/errorHandler.j
 import { initializeMusic } from './services/music/riffySetup.js';
 import { shutdownMusic } from './services/music/playerHandler.js';
 import { syncAllCadGuilds } from './services/cad/cadTrackingService.js';
-import { createCadRouter } from './web/cadRouter.js';
+import { createCadRouter, cadRequestRateKey } from './web/cadRouter.js';
 import { createSiteBridgeRouter } from './web/siteBridgeRouter.js';
 import { servePublicSiteContent, servePublicCommunity } from './web/siteControlRoutes.js';
 import { sampleStatus, readObservations } from './services/siteObservations.js';
@@ -149,17 +149,10 @@ class AetherClient extends Client {
     app.use(rateLimit({
       windowMs,
       limit: maxRequests,
+      keyGenerator: cadRequestRateKey,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       message: { error: 'Too many requests' },
-    }));
-
-    app.use('/cad/auth', rateLimit({
-      windowMs: 15 * 60 * 1000,
-      limit: 20,
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      message: { error: 'Too many authentication attempts' },
     }));
 
     // Private web dashboard API. Authentication and role checks happen inside the bridge.

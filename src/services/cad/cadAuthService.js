@@ -27,6 +27,24 @@ function cookie(name, value, { maxAge, secure, path = '/cad' }) {
     return `${name}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=${path}; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
 }
 
+function cadOrigin(input, paths, secureCookies) {
+    try {
+        const url = new URL(input);
+        const localDev = !secureCookies && url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname);
+        if ((url.protocol !== 'https:' && !localDev) || !paths.includes(url.pathname)
+            || url.username || url.password || url.search || url.hash) return null;
+        return url.origin;
+    } catch {
+        return null;
+    }
+}
+
+export function cadMutationOrigin({ publicUrl, redirectUri, secureCookies = true }) {
+    return publicUrl
+        ? cadOrigin(publicUrl, ['/', '/cad', '/cad/'], secureCookies)
+        : cadOrigin(redirectUri, ['/cad/auth/callback'], secureCookies);
+}
+
 export class CadAuthService {
     constructor({ clientId, clientSecret, redirectUri, sessionSecret, secureCookies = true }) {
         this.clientId = clientId;
@@ -40,15 +58,10 @@ export class CadAuthService {
     get configured() {
         // A malformed or insecure callback will be rejected by Discord, so
         // validate it before offering a login button. Development may use localhost.
-        let redirect;
-        try { redirect = new URL(this.redirectUri); } catch { return false; }
-        const localDev = !this.secureCookies && redirect.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(redirect.hostname);
         return Boolean(
             /^[0-9]{17,20}$/.test(this.clientId || '')
             && typeof this.clientSecret === 'string' && this.clientSecret.length > 10
-            && (redirect.protocol === 'https:' || localDev)
-            && redirect.pathname === '/cad/auth/callback'
-            && !redirect.username && !redirect.password && !redirect.search && !redirect.hash
+            && cadOrigin(this.redirectUri, ['/cad/auth/callback'], this.secureCookies)
             && typeof this.sessionSecret === 'string'
             && this.sessionSecret.length >= 32
         );

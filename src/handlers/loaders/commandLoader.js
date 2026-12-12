@@ -1,7 +1,8 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { Collection } from 'discord.js';
+import { Collection, SlashCommandBuilder } from 'discord.js';
+import { commandGroups } from '../../config/commands/commandGroups.js';
 import { logger } from '../../utils/logger.js';
 import botConfig from '../../config/bot.js';
 
@@ -51,6 +52,46 @@ async function getAllFiles(directory, fileList = []) {
     return fileList;
 }
 
+export function groupCommands(commands) {
+    for (const [name, description, mapping] of commandGroups) {
+        if (commands.has(name)) throw Error('Duplicate command group ' + name);
+        const data = new SlashCommandBuilder().setName(name).setDescription(description);
+        const actions = new Map();
+        let category, permissions;
+        for (const [action, original] of Object.entries(mapping)) {
+            const handler = commands.get(original);
+            if (!handler) throw Error('Missing command handler ' + original);
+            const json = handler.data.toJSON();
+            if (!actions.size) {
+                category = handler.category;
+                permissions = json.default_member_permissions;
+                if (permissions != null) data.setDefaultMemberPermissions(BigInt(permissions));
+            }
+            // Discord scopes and permissions are shared by all children. Fail closed on drift.
+            if (category !== handler.category || permissions !== json.default_member_permissions ||
+                json.dm_permission != null || json.contexts || json.integration_types || json.nsfw ||
+                handler.autocomplete || handler.abuseProtection || json.options?.some(o => o.type < 3)) {
+                throw Error('Incompatible command policies for ' + original);
+            }
+            data.addSubcommand(sub => {
+                sub.setName(action).setDescription(json.description);
+                sub.options.push(...handler.data.options);
+                return sub;
+            });
+            actions.set(action, handler);
+            commands.delete(original);
+        }
+        commands.set(name, {
+            category, data, actions,
+            execute(interaction, ...args) {
+                const handler = actions.get(interaction.options.getSubcommand());
+                if (!handler) throw Error('Unknown action for ' + name);
+                return handler.execute(interaction, ...args);
+            },
+        });
+    }
+}
+
 export async function loadCommands(client) {
     client.commands = new Collection();
     const commandsPath = path.join(__dirname, '../../commands');
@@ -68,7 +109,7 @@ export async function loadCommands(client) {
             const commandDir = path.dirname(filePath);
             const category = path.basename(commandDir);
             
-            const commandModule = await import(`file://${filePath}`);
+            const commandModule = await import(pathToFileURL(filePath).href);
             const command = commandModule.default || commandModule;
             
             if (!command.data || !command.execute) {
@@ -89,7 +130,7 @@ export async function loadCommands(client) {
             
             const subcommands = getSubcommandInfo(command.data.toJSON());
             
-            logger.info(`Loaded command: ${primaryCommandName} from ${normalizedPath} (category: ${category})`);
+            logger.debug(`Loaded handler: ${primaryCommandName} (${category})`);
             
             if (subcommands.length > 0) {
                 logger.info(`  - Subcommands: ${subcommands.join(', ')}`);
@@ -100,23 +141,8 @@ export async function loadCommands(client) {
         }
     }
     
-    const commandsWithSubcommands = Array.from(client.commands.values()).filter(cmd => {
-        const subcommands = getSubcommandInfo(cmd.data.toJSON());
-        return subcommands.length > 0;
-    });
-    
-    const totalSubcommands = commandsWithSubcommands.reduce((total, cmd) => {
-        return total + getSubcommandInfo(cmd.data.toJSON()).length;
-    }, 0);
-    
-    const uniqueCommands = new Set();
-    for (const [name, command] of client.commands.entries()) {
-        if (command.data && command.data.name) {
-            uniqueCommands.add(command.data.name);
-        }
-    }
-    
-    logger.info(`Loaded ${uniqueCommands.size} commands`);
+    groupCommands(client.commands);
+    logger.info('Loaded ' + client.commands.size + ' commands');
     return client.commands;
 }
 
@@ -230,10 +256,7 @@ function prepareCommandsForRegistration(commands) {
         return commands;
     }
 
-    logger.warn(`Command count (${commands.length}) exceeds Discord limit (${MAX_COMMANDS}), truncating...`);
-    const truncated = commands.slice(0, MAX_COMMANDS);
-    logger.info(`Truncated to ${truncated.length} commands for registration`);
-    return truncated;
+    throw new Error('Too many Discord commands. Registration cancelled to preserve the current commands.');
 }
 
 async function registerGlobalCommands(client, clientId, commands, totalSubcommands) {
@@ -283,13 +306,31 @@ export async function reloadCommand(client, commandName) {
     }
     
     try {
+        if (command.actions) {
+            const loaded = new Collection();
+            for (const registered of client.commands.values()) {
+                for (const handler of registered.actions?.values() || [registered]) {
+                    let replacement = handler;
+                    if (registered === command) {
+                        const url = pathToFileURL(handler.filePath);
+                        url.searchParams.set('t', String(Date.now()));
+                        const fresh = (await import(url.href)).default;
+                        replacement = { ...fresh, category: handler.category, filePath: handler.filePath };
+                    }
+                    loaded.set(replacement.data.name, replacement);
+                }
+            }
+            groupCommands(loaded);
+            client.commands.set(commandName, loaded.get(commandName));
+            return { success: true, message: 'Reloaded /' + commandName };
+        }
         const commandPath = path.resolve(command.filePath);
         const moduleUrl = pathToFileURL(commandPath);
         moduleUrl.searchParams.set('t', Date.now().toString());
 
         const newCommand = (await import(moduleUrl.href)).default;
         
-        client.commands.set(commandName, newCommand);
+        client.commands.set(commandName, { ...newCommand, category: command.category, filePath: command.filePath });
         
         logger.info(`Reloaded command: ${commandName}`);
         return { success: true, message: `Successfully reloaded command "${commandName}"` };

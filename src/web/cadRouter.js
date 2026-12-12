@@ -1,5 +1,5 @@
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import { logger } from '../utils/logger.js';
 import { runServerCommand } from '../services/erlc/erlcService.js';
 import {
     createCadCall,
+    cadAccessRevision,
     getCadGuildAccess,
     getCadState,
     isAssignableCadRole,
@@ -22,7 +23,7 @@ import { getCadTracking, syncCadGuild } from '../services/cad/cadTrackingService
 import { cadMapSource, getCadMapImage } from '../services/cad/cadMapImages.js';
 import { getPlayerSnapshot, matchesPlayer } from './cad/assets/mapModel.js';
 import { beginWebsiteLogin, cadWebsiteOrigin, clearWebsiteChallenge, redeemCadTicket } from '../services/cad/websiteLogin.js';
-import { CadAuthService } from '../services/cad/cadAuthService.js';
+import { CadAuthService, cadMutationOrigin } from '../services/cad/cadAuthService.js';
 import {
     getMdtState, searchMdt, createMdtRecord, updateMdtRecord, archiveMdtRecord,
     createMdtBolo, clearMdtBolo, setMdtCalibration, logBaseBulletin,
@@ -44,9 +45,26 @@ const auth = new CadAuthService({
     sessionSecret: process.env.CAD_SESSION_SECRET || (websiteOrigin ? randomBytes(32).toString('base64url') : undefined),
     secureCookies: Boolean(websiteOrigin) || process.env.NODE_ENV === 'production',
 });
+const allowedMutationOrigin = cadMutationOrigin({
+    publicUrl: process.env.CAD_PUBLIC_URL,
+    redirectUri: auth.redirectUri,
+    secureCookies: auth.secureCookies,
+});
+const operatorRateKey = req => req.cadSession.profile.id;
+// Behind a shared proxy, only verified CAD sessions get an individual budget.
+// Anonymous requests share the peer address, irrespective of forwarded headers.
+export function cadRequestRateKey(req) {
+    if (req.path.startsWith('/cad/api/')) {
+        const session = auth.getSession(req.headers.cookie);
+        if (session) return 'cad:' + session.profile.id;
+    }
+    return 'peer:' + ipKeyGenerator(req.ip);
+}
+
 const commandRateLimit = rateLimit({
     windowMs: 60 * 1000,
     limit: 12,
+    keyGenerator: operatorRateKey,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { error: 'ER:LC command limit reached. Try again shortly.' },
@@ -74,10 +92,10 @@ router.get('/map-image/:layer', async (req, res) => {
     }
 });
 router.use('/assets', express.static(path.join(webDirectory, 'cad', 'assets'), { fallthrough: false, maxAge: '1h' }));
-router.use('/api', express.json({ limit: '32kb', strict: true }));
 router.use('/auth', rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
+    keyGenerator: cadRequestRateKey,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { error: 'Too many authentication attempts' },
@@ -143,16 +161,12 @@ router.use('/api', (req, res, next) => {
 
 router.use('/api', (req, res, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
-    const origin = req.get('origin');
-    let allowedOrigin;
-    try {
-        allowedOrigin = new URL(process.env.CAD_REDIRECT_URI).origin;
-    } catch {
+    if (!allowedMutationOrigin || req.get('origin') !== allowedMutationOrigin) {
         return res.status(403).json({ error: 'CAD request origin is not allowed.' });
     }
-    if (!origin || origin !== allowedOrigin) return res.status(403).json({ error: 'CAD request origin is not allowed.' });
     next();
 });
+router.use('/api', express.json({ limit: '32kb', strict: true }));
 
 router.get('/api/session', (req, res) => res.json({ user: req.cadSession.profile }));
 
@@ -174,7 +188,9 @@ async function requireGuild(req, res, permission = 'access') {
         res.status(400).json({ error: 'Invalid server ID.' });
         return null;
     }
-    const access = await getCadGuildAccess(discordClient, req.cadSession.profile.id, req.params.guildId);
+    const access = await getCadGuildAccess(discordClient, req.cadSession.profile.id, req.params.guildId, {
+        refreshMember: req.method !== 'GET' && req.method !== 'HEAD',
+    });
     if (!access) {
         res.status(403).json({ error: 'You are not a member of this bot-enabled server.' });
         return null;
@@ -209,7 +225,7 @@ router.get('/api/guilds/:guildId', async (req, res) => {
         mapTransform: mdt ? fitMapCalibration(mdt.calibration) : null,
         guild: { id: access.guild.id, name: access.guild.name, icon: access.guild.iconURL({ size: 64 }) },
         permissions: { manager: access.isManager, dispatch: access.canDispatch, commands: access.canCommand },
-        config: access.isManager ? access.config : null,
+        config: access.isManager ? { ...access.config, revision: cadAccessRevision(access.config) } : null,
         cadExperienceMode: access.config.experienceMode || 'hybrid',
         dispatchActivity,
         state: publicState,
@@ -220,6 +236,7 @@ router.get('/api/guilds/:guildId', async (req, res) => {
 const mdtRateLimit = rateLimit({
     windowMs: 60_000,
     limit: 45,
+    keyGenerator: operatorRateKey,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: { error: 'Too many MDT requests. Try again soon.' },
@@ -365,9 +382,12 @@ router.put('/api/guilds/:guildId/settings', async (req, res) => {
         return res.status(400).json({ error: 'Choose valid roles from this Discord server.' });
     }
     try {
-        const config = await setCadGuildConfig(req.params.guildId, { dispatchRoleIds, commandRoleIds, ...(experienceMode ? {experienceMode} : {}) });
-        return res.json({ config });
-    } catch {
+        const config = await setCadGuildConfig(req.params.guildId, { dispatchRoleIds, commandRoleIds, ...(experienceMode ? {experienceMode} : {}) }, req.body.revision);
+        return res.json({ config: { ...config, revision: cadAccessRevision(config) } });
+    } catch (error) {
+        if (error.code === 'CAD_ACCESS_CONFLICT') {
+            return res.status(409).json({ error: 'Someone changed these settings. Reload the latest settings and review your selections before saving.' });
+        }
         return res.status(500).json({ error: 'Could not save CAD role settings.' });
     }
 });
@@ -379,7 +399,7 @@ router.post('/api/guilds/:guildId/sync-players', async (req, res) => {
         const result = await syncCadGuild(req.params.guildId, req.cadSession.profile);
         if (!result) return res.status(409).json({ error: 'Connect ER:LC with `/erlc setup` before syncing players.' });
         if (result.skipped) return res.status(202).json({ tracking: getCadTracking(req.params.guildId) });
-        return res.json(result);
+        return res.json({ ...result, tracking: getCadTracking(req.params.guildId) });
     } catch (error) {
         return res.status(502).json({ error: error.userMessage || 'ER:LC player sync failed. Check the private-server connection.' });
     }
@@ -470,6 +490,11 @@ router.put('/api/guilds/:guildId/units/me', async (req, res) => {
     }
 });
 
+const commandErrorStatus = {
+    unconfigured: 409, auth: 409, offline: 409, outdated_module: 409,
+    application_required: 503, restricted: 403, invalid_command: 422, rate_limited: 429,
+};
+
 router.post('/api/guilds/:guildId/commands', commandRateLimit, async (req, res) => {
     const access = await requireGuild(req, res, 'command');
     if (!access) return;
@@ -477,13 +502,31 @@ router.post('/api/guilds/:guildId/commands', commandRateLimit, async (req, res) 
     if (typeof command !== 'string' || !command.trim() || command.length > 200 || /[\r\n\0]/.test(command)) {
         return res.status(400).json({ error: 'ER:LC commands must be a single line under 200 characters.' });
     }
+    const input = command.trim();
     try {
-        await runServerCommand(req.params.guildId, command.trim());
-        await recordCadCommand(req.params.guildId, req.cadSession.profile, command.trim());
-        return res.json({ sent: true });
+        await runServerCommand(req.params.guildId, input);
     } catch (error) {
-        return res.status(502).json({ error: error.userMessage || 'ER:LC command failed.' });
+        const kind = error.context?.erlcErrorKind;
+        const status = Object.hasOwn(commandErrorStatus, kind) ? commandErrorStatus[kind] : 502;
+        const retrySeconds = error.context?.retryAfterMs / 1000;
+        if (status === 429 && Number.isFinite(retrySeconds) && retrySeconds > 0) {
+            res.set('Retry-After', String(Math.ceil(retrySeconds)));
+        }
+        return res.status(status).json({ error: error.userMessage || 'ER:LC command failed.', code: kind || 'unknown' });
     }
+    try {
+        await recordCadCommand(req.params.guildId, req.cadSession.profile, input);
+        return res.json({ sent: true });
+    } catch {
+        logger.error(`[cad] Command accepted by ER:LC but audit write failed for guild ${req.params.guildId}`);
+        return res.json({ sent: true, audited: false });
+    }
+});
+
+router.use('/api', (error, req, res, next) => {
+    if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Send a valid JSON request.' });
+    if (error.type === 'entity.too.large') return res.status(413).json({ error: 'The CAD request is too large.' });
+    return next(error);
 });
 
 export function createCadRouter(client) {

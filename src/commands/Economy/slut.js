@@ -5,20 +5,20 @@ import { withErrorHandling, createError, ErrorTypes } from '../../utils/errorHan
 import { logger } from '../../utils/logger.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 
-const SLUT_COOLDOWN = 45 * 60 * 1000;
+const GIG_COOLDOWN = 45 * 60 * 1000;
 
-const SLUT_ACTIVITIES = [
-    { name: "Cam Stream", min: 120, max: 450, risk: 0.2 },
-    { name: "Private Dance Session", min: 220, max: 700, risk: 0.25 },
-    { name: "After-Hours Club Host", min: 320, max: 900, risk: 0.3 },
-    { name: "VIP Companion Booking", min: 550, max: 1400, risk: 0.35 },
+const GIG_ACTIVITIES = [
+    { name: "Podcast Production", min: 120, max: 450, risk: 0.2 },
+    { name: "Event Photography", min: 220, max: 700, risk: 0.25 },
+    { name: "Festival Host", min: 320, max: 900, risk: 0.3 },
+    { name: "Concert Sound Check", min: 550, max: 1400, risk: 0.35 },
     { name: "Exclusive Livestream", min: 850, max: 2200, risk: 0.4 },
 ];
 
 const POSITIVE_OUTCOMES = [
-    "Your stream blew up and tips poured in.",
+    "The audience loved your work and tips poured in.",
     "A VIP booking paid far above average.",
-    "Your after-hours shift was packed and profitable.",
+    "Your festival shift was packed and profitable.",
     "Premium requests came through and your payout jumped.",
 ];
 
@@ -104,7 +104,7 @@ function resolveOutcome(activity, wallet) {
 export default {
     data: new SlashCommandBuilder()
         .setName('slut')
-        .setDescription('Take a risky provocative job for random payout or loss'),
+        .setDescription('Take a freelance gig with a chance of profit or loss'),
 
     execute: withErrorHandling(async (interaction, config, client) => {
         const deferred = await InteractionHelper.safeDefer(interaction);
@@ -114,32 +114,33 @@ export default {
             const guildId = interaction.guildId;
             const now = Date.now();
 
-            logger.debug(`[ECONOMY] Slut command started for ${userId}`, { userId, guildId });
+            logger.debug(`[ECONOMY] Gig command started for ${userId}`, { userId, guildId });
 
             const userData = await getEconomyData(client, guildId, userId);
 
             if (!userData) {
                 throw createError(
-                    "Failed to load economy data for slut command",
+                    "Failed to load economy data for gig command",
                     ErrorTypes.DATABASE,
                     "Failed to load your economy data. Please try again later.",
                     { userId, guildId }
                 );
             }
 
+            // Retain the original cooldown and counters for existing wallets.
             const lastSlut = userData.lastSlut || 0;
 
-            if (now - lastSlut < SLUT_COOLDOWN) {
-                const remainingTime = lastSlut + SLUT_COOLDOWN - now;
+            if (now - lastSlut < GIG_COOLDOWN) {
+                const remainingTime = lastSlut + GIG_COOLDOWN - now;
                 throw createError(
-                    "Slut cooldown active",
+                    "Gig cooldown active",
                     ErrorTypes.RATE_LIMIT,
                     `You need to wait before you can work again! Try again in **${Math.ceil(remainingTime / 60000)}** minutes.`,
                     { timeRemaining: remainingTime, cooldownType: 'slut' }
                 );
             }
 
-            const activity = randomChoice(SLUT_ACTIVITIES);
+            const activity = randomChoice(GIG_ACTIVITIES);
 
             const outcome = resolveOutcome(activity, userData.wallet || 0);
 
@@ -156,7 +157,7 @@ export default {
 
             await setEconomyData(client, guildId, userId, userData);
 
-            logger.info(`[ECONOMY_TRANSACTION] Slut activity resolved`, {
+            logger.info(`[ECONOMY_TRANSACTION] Gig activity resolved`, {
                 userId,
                 guildId,
                 activity: activity.name,

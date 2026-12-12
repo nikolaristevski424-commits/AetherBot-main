@@ -1,11 +1,12 @@
 /* Aether officer MDT — guild-scoped CAD API, role-checked server-side. */
+import { getPlayerSnapshot, matchesPlayer } from './mapModel.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let guildId=null, permissions=null, selectedRecord=null, queryTimer=null, loading=false;
-let cached=null;
+let cached=null, epoch=0, refreshAgain=false, latestState=null;
 const base=()=>`/cad/api/guilds/${encodeURIComponent(guildId)}/mdt`;
 async function send(url,options={}){
-  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
+  const response=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(12000),...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(result.error||`Request rejected (${response.status})`);
   return result;
@@ -20,7 +21,8 @@ function card(label,meta,body,actions='',style=''){
 }
 function render(){
   if(!cached)return;
-  const {records=[],bolos=[],players=[],assignedCalls=[]}=cached;
+  const {records=[],bolos=[],assignedCalls=[]}=cached;
+  const players=getPlayerSnapshot(latestState).players.filter(p=>matchesPlayer(p,$('mdtSearch').value));
   $('mdtRecordCount').textContent=records.length;
   $('mdtBoloCount').textContent=bolos.length;
   $('mdtPlayerCount').textContent=players.length;
@@ -64,25 +66,47 @@ function render(){
     b.actorName||'Dispatcher',new Date(b.at).toLocaleString(),b.message)).join('')
     :'<p class="mdt-empty">No transmissions yet. Bulletins are visible only to authorized dispatch staff.</p>';
 }
+export function clearMdt(){
+  ++epoch;
+  clearTimeout(queryTimer);
+  guildId=permissions=cached=latestState=null;
+  loading=refreshAgain=false;
+  startNew();
+  $('mdtBoloForm').reset();
+  $('mdtBaseForm').reset();
+  $('mdtBaseSend').disabled=true;
+  for(const id of ['mdtRefreshButton','mdtArchiveRecord','mdtRecordSubmit','mdtBoloSubmit']) $(id).disabled=false;
+  $('mdtSearch').value='';
+  $('mdtActiveAlerts').hidden=true;
+  for(const id of ['mdtActiveAlerts','mdtSearchCount','mdtUnitLabel','mdtRecordList','mdtPlayerList','mdtBoloList','mdtAssignedList','mdtBaseHistory','mdtBaseStatus']) $(id).replaceChildren();
+  for(const id of ['mdtRecordCount','mdtBoloCount','mdtPlayerCount','mdtAssignmentCount']) $(id).textContent='—';
+  notice('');
+}
 export async function refreshMdt(){
-  if(!guildId||loading)return;
+  if(!guildId)return;
+  if(loading){refreshAgain=true;return;}
   loading=true;
-  const requestedGuild = guildId;
+  const requestedEpoch=epoch;
   const requestedSearch = $('mdtSearch').value.trim();
   $('mdtRefreshButton').disabled=true;
   try{
     const result=await send(base()+'?q='+encodeURIComponent(requestedSearch));
-    if (requestedGuild !== guildId || requestedSearch !== $('mdtSearch').value.trim()) return;
+    if(requestedEpoch!==epoch || requestedSearch !== $('mdtSearch').value.trim()) return;
     cached=result;render();notice('');
-  }catch(e){if(requestedGuild===guildId)notice(e.message,true);}
+  }catch(e){if(requestedEpoch===epoch)notice(e.message,true);}
   finally{
-    loading=false;$('mdtRefreshButton').disabled=false;
-    if(requestedGuild!==guildId || requestedSearch!==$('mdtSearch').value.trim()) queueMicrotask(refreshMdt);
+    if(requestedEpoch===epoch){
+      loading=false;$('mdtRefreshButton').disabled=false;
+      if(refreshAgain || requestedSearch!==$('mdtSearch').value.trim()) queueMicrotask(refreshMdt);
+      refreshAgain=false;
+    }
   }
 }
 export function renderMdt(data){
   const currentId=data?.guild?.id;
   if(!currentId)return;
+  if(currentId!==guildId)clearMdt();
+  latestState=data.state;
   permissions=data.permissions;
   $('mdtCreateBolo').hidden=!permissions?.dispatch;
   $('mdtRecordEditor').hidden=!permissions?.dispatch;
@@ -114,47 +138,56 @@ function bind(){
   $('mdtRefreshButton').addEventListener('click',refreshMdt);
   $('mdtNewRecord').addEventListener('click',startNew);
   $('mdtRecordList').addEventListener('click',e=>{const b=e.target.closest('[data-record]');if(!b)return;const record=cached?.records?.find(x=>x.id===b.dataset.record);if(record)editRecord(record);});
-  $('mdtRecordForm').addEventListener('submit',async e=>{
+  async function submit(button,url,method,input,onSuccess){
+    if(!guildId||button.disabled)return;
+    const requestEpoch=epoch;
+    button.disabled=true;
+    try{
+      const result=await send(url,{method,body:JSON.stringify(input)});
+      if(epoch!==requestEpoch)return;
+      const message=onSuccess(result);
+      await refreshMdt();
+      if(epoch===requestEpoch)notice(message);
+    }catch(error){
+      if(epoch===requestEpoch)notice(error.message,true);
+    }finally{
+      if(epoch===requestEpoch)button.disabled=button.id==='mdtBaseSend'&&!cached?.base?.textChannelId;
+    }
+  }
+  $('mdtRecordForm').addEventListener('submit',e=>{
     e.preventDefault();
     const input={};for(const key of ['kind','subject','description','robloxUsername','plate','notes'])input[key]=$('mdt_'+key).value;
-    $('mdtRecordSubmit').disabled=true;
-    try{await send(selectedRecord?base()+'/records/'+encodeURIComponent(selectedRecord.id):base()+'/records',{
-      method:selectedRecord?'PATCH':'POST',body:JSON.stringify(input)});
-      notice('Roleplay record saved.');startNew();await refreshMdt();
-    }catch(err){notice(err.message,true);}finally{$('mdtRecordSubmit').disabled=false;}
+    const record=selectedRecord;
+    void submit($('mdtRecordSubmit'),base()+'/records'+(record?'/'+encodeURIComponent(record.id):''),record?'PATCH':'POST',input,()=>{
+      if(selectedRecord===record)startNew();
+      return 'Roleplay record saved.';
+    });
   });
-  $('mdtArchiveRecord').addEventListener('click',async()=>{
-    if(!selectedRecord||!permissions?.manager)return;
-    if(!window.confirm('Archive this fictional roleplay record?'))return;
-    try{await send(base()+'/records/'+encodeURIComponent(selectedRecord.id),{method:'DELETE',body:'{}'});startNew();await refreshMdt();notice('Record archived.');}
-    catch(err){notice(err.message,true);}
+  $('mdtArchiveRecord').addEventListener('click',()=>{
+    if(!selectedRecord||!permissions?.manager||!window.confirm('Archive this fictional roleplay record?'))return;
+    const record=selectedRecord;
+    void submit($('mdtArchiveRecord'),base()+'/records/'+encodeURIComponent(record.id),'DELETE',{},()=>{
+      if(selectedRecord===record)startNew();
+      return 'Record archived.';
+    });
   });
-  $('mdtBaseForm').addEventListener('submit',async e=>{
+  $('mdtBaseForm').addEventListener('submit',e=>{
     e.preventDefault();
-    if(!guildId)return;
     const message=$('mdtBaseMessage').value.trim();
-    $('mdtBaseSend').disabled=true;
-    try{
-      const result=await send(base()+'/base/bulletin',{method:'POST',body:JSON.stringify({message})});
-      $('mdtBaseMessage').value='';
-      await refreshMdt();
-      notice(result.voiceAlert?'Bulletin transmitted with a voice radio alert.':'Bulletin transmitted to Discord text dispatch.');
-    }catch(error){notice(error.message,true);}
-    finally{$('mdtBaseSend').disabled=!(cached?.base?.textChannelId);}
+    void submit($('mdtBaseSend'),base()+'/base/bulletin','POST',{message},result=>{
+      if($('mdtBaseMessage').value.trim()===message)$('mdtBaseMessage').value='';
+      return result.voiceAlert?'Bulletin transmitted with a voice radio alert.':'Bulletin transmitted to Discord text dispatch.';
+    });
   });
-  $('mdtBoloForm').addEventListener('submit',async e=>{
-    e.preventDefault();const input={};for(const key of ['kind','subject','details','location','priority','expiresInHours'])input[key]=$('mdt_bolo_'+key).value;
+  $('mdtBoloForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const input={};for(const key of ['kind','subject','details','location','priority','expiresInHours'])input[key]=$('mdt_bolo_'+key).value;
     input.expiresInHours=Number(input.expiresInHours);
-    $('mdtBoloSubmit').disabled=true;
-    try{await send(base()+'/bolos',{method:'POST',body:JSON.stringify(input)});e.target.reset();await refreshMdt();notice('Roleplay BOLO issued.');}
-    catch(err){notice(err.message,true);}finally{$('mdtBoloSubmit').disabled=false;}
+    void submit($('mdtBoloSubmit'),base()+'/bolos','POST',input,()=>{e.target.reset();return 'Roleplay BOLO issued.';});
   });
-  $('mdtBoloList').addEventListener('click',async e=>{
-    const b=e.target.closest('[data-bolo]');if(!b)return;
-    if(!window.confirm('Clear this BOLO?'))return;
-    b.disabled=true;
-    try{await send(base()+'/bolos/'+encodeURIComponent(b.dataset.bolo)+'/clear',{method:'PATCH',body:'{}'});await refreshMdt();notice('BOLO cleared.');}
-    catch(err){notice(err.message,true);}finally{b.disabled=false;}
+  $('mdtBoloList').addEventListener('click',e=>{
+    const b=e.target.closest('[data-bolo]');if(!b||!window.confirm('Clear this BOLO?'))return;
+    void submit(b,base()+'/bolos/'+encodeURIComponent(b.dataset.bolo)+'/clear','PATCH',{},()=> 'BOLO cleared.');
   });
   startNew();
 }
