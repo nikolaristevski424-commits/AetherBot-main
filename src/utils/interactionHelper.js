@@ -4,6 +4,7 @@ import { logger } from './logger.js';
 import { MessageFlags } from 'discord.js';
 import { handleInteractionError, createError, ErrorTypes } from './errorHandler.js';
 import { ResponseCoordinator } from './responseCoordinator.js';
+import { presentReply } from './panels.js';
 
 const INTERACTION_TIMEOUT_MS = 15 * 60 * 1000;
 const DEFAULT_DEFER_OPTIONS = { flags: MessageFlags.Ephemeral };
@@ -36,14 +37,19 @@ export class InteractionHelper {
             return;
         }
 
-        const originalReply = interaction.reply?.bind(interaction);
-        const originalEditReply = interaction.editReply?.bind(interaction);
-        const originalFollowUp = interaction.followUp?.bind(interaction);
+        const wrap = (fn, editing = false) => fn && ((options, ...args) =>
+            fn.call(interaction, presentReply(interaction, options, editing), ...args));
+        const originalReply = wrap(interaction.reply);
+        const originalEditReply = wrap(interaction.editReply, true);
+        const originalFollowUp = wrap(interaction.followUp);
 
         if (!originalReply || !originalEditReply || !originalFollowUp) {
             return;
         }
 
+        interaction.editReply = originalEditReply;
+        interaction.followUp = originalFollowUp;
+        if (interaction.update) interaction.update = wrap(interaction.update, true);
         interaction.reply = async (options) => {
             const coordinator = InteractionHelper.getCoordinator(interaction);
             if (coordinator?.isUsageFinalized()) {

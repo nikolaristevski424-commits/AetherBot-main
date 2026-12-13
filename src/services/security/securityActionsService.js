@@ -9,7 +9,15 @@
 import { elevatedPermissions } from './auditCategories.js';
 import { logger } from '../../utils/logger.js';
 import { createEmbed } from '../../utils/embeds.js';
+import { asPanel } from '../../utils/panels.js';
 import { logSecurityEvent } from './securityConfigService.js';
+import { PermissionFlagsBits as P } from 'discord.js';
+
+export function safeQuarantineRole(role, guildId) {
+    return Boolean(role?.editable && !role.managed && role.id !== guildId && role.guild?.id === guildId &&
+        typeof role.permissions?.bitfield === 'bigint' &&
+        !(role.permissions.bitfield & (elevatedPermissions | P.ModerateMembers | P.MentionEveryone | P.ManageMessages)));
+}
 
 /**
  * Anti-raid actions target a newly-joined member suspected of being part of
@@ -34,8 +42,8 @@ export async function applyRaidAction(member, action, reason, quarantineRoleId) 
                     return { applied: false, action: 'quarantine', error: 'No quarantine role configured.' };
                 }
                 const role = member.guild.roles.cache.get(quarantineRoleId);
-                if (!member.manageable || !role?.editable || role.id === member.guild.id) {
-                    return { applied: false, action, error: 'Quarantine role or member is above Aether.' };
+                if (!member.manageable || !safeQuarantineRole(role, member.guild.id)) {
+                    return { applied: false, action, error: 'Check role hierarchy and remove elevated permissions from the quarantine role.' };
                 }
                 const retained = member.roles.cache.filter(item => item.id !== member.guild.id && !item.editable);
                 await member.roles.set([...retained.keys(), quarantineRoleId], reason);
@@ -95,7 +103,7 @@ export async function alertStaff(guild, alertChannelId, { title, description, fi
 
     const embed = createEmbed({ title, description, color: 'error', fields: fields || [] });
     try {
-        await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+        await channel.send(asPanel({ embeds: [embed], allowedMentions: { parse: [] } }));
         return true;
     } catch (error) {
         logger.warn(`[security] Failed to send alert to channel ${alertChannelId}: ${error.message}`);

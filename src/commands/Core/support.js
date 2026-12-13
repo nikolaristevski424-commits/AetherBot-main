@@ -16,7 +16,7 @@ export default {
       if (!supportUrl) {
         await InteractionHelper.safeReply(interaction, {
           embeds: [
-            createEmbed({ title: "Need Help?", description: "No support server is configured for this bot yet. Set `SUPPORT_SERVER_URL` in your environment to enable this command." }),
+            createEmbed({ title: "Aether support", description: "The support invite is unavailable. You can still [browse the guide](https://aetherbot-hq.vercel.app/docs/) or [check system status](https://aetherbot-hq.vercel.app/status/)." }),
           ],
           flags: MessageFlags.Ephemeral,
         });

@@ -28,6 +28,9 @@ test('accessible sign-in page distinguishes the two Discord OAuth sessions',()=>
  assert.match(html,/CAD uses a separate Discord sign-in/);
 });
 test('logo and animation use contained artwork and reduced-motion protection',()=>{
+ const mark=file('assets/aether-ui.css');
+ assert.match(mark,/body \.brand-icon > img[^{]+\{[^}]*width: 22px;[^}]*object-fit: contain;/);
+ assert.match(mark,/body \.login-aside \.auth-brand-art > img \{ width: 78%/);
  const css=file('assets/refined.css');
  assert.match(css,/\.brand-icon img\{/);
  assert.match(css,/object-fit:contain/);

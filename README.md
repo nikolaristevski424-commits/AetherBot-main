@@ -1,18 +1,31 @@
 # Aether Bot - Ultimate Discord Bot
 
-## Aether 3.5
+## Aether 3.6
 
-The [command directory](https://aetherbot-hq.vercel.app/commands/) lists 76 public slash commands. The developer command is separate. Use `/help` in Discord to check the installed release.
+The [command directory](https://aetherbot-hq.vercel.app/commands/) lists 78 public slash commands with 219 actions. The developer command is separate. Use `/help command:cad map` to see a command’s required inputs and options. Use `/ping` for latency and `/aether stats` for the start time. The standalone uptime command has retired.
 
 | Task | Command |
 | --- | --- |
-| Check latency or get help | `/aether ping`, `/aether support` |
+| Check latency or get help | `/ping`, `/aether support` |
+| Check server branding | `/plus status` |
 | Inspect a member or server | `/lookup user`, `/lookup server` |
 | Run a giveaway | `/giveaway create`, `/giveaway end` |
 | Manage currency, jobs, games and items | `/wallet balance`, `/earn daily`, `/risk gamble`, `/market browse` |
 | Open dispatch, calls or tracking | `/cad dashboard`, `/cad mdt my-calls`, `/cad map` |
 
-Existing prefix shortcuts and Aether's saved command restrictions are preserved. Review any custom Discord integration permissions on the new command groups after registration. Run `npm run commands:build` from the repository root after editing commands, then run `npm test` to verify directory and help coverage.
+Run `npm run commands:build` after editing commands, then run `npm test` to verify directory and help coverage. When extracting a release over an older installation remove the retired file `src/commands/Core/uptime.js`. Keep your environment and data directory.
+
+### Aether+
+
+An Aether developer listed in `OWNER_IDS` can use `/developers plus server:<server ID> action:grant` in Discord. The server must have the bot installed. Use `status` or `revoke` with the same ID to check or remove access. Discord also requires access to the developer command in the channel where it is run. The bot needs Change Nickname to apply Aether+.
+
+Server managers can use `/plus customize` to set a server nickname, upload a still image up to 2 MB and set an announcement color. `/plus announce` posts in the current text channel. `/plus reset` restores Aether+ branding. `/plus history` shows ten recent changes. Access and up to 50 changes are stored by server ID. Revoke access before removing the bot to restore its earlier nickname. The bot’s global profile stays unchanged.
+
+### Music setup
+
+Use a private Lavalink v4 node. Set `LAVALINK_HOST` to its hostname, `LAVALINK_PORT` to the assigned port, `LAVALINK_SECURE=true` for TLS and `LAVALINK_PASSWORD` to the node password in the **bot host** environment. The optional Docker Compose profile `local-lavalink` runs a node on the private Docker network under the name `lavalink`. Keep direct HTTP connections on a private network. Do not put node credentials in the website or a Discord command.
+
+Run `npm run music:check` on the bot host to test v4 authentication and track search. Restart the bot after changing the environment. Join a voice channel, run `/music status` and test `/play` with a song title. An open node connection alone does not prove audio playback.
 
 **Aether** is a powerful, feature-rich Discord bot designed to enhance your server experience with comprehensive moderation tools, engaging economy systems, utility features, and much more. Built with modern Discord.js v14, with file-based storage by default (PostgreSQL supported as an opt-in upgrade) for reliable data persistence.
 
@@ -105,7 +118,7 @@ Aether offers a complete suite of tools for Discord server management and commun
 ### Music
 - **24/7 Mode** - Play music 24/7
 - **Interative Button System** - Manage music through buttons
-- **Supports EVERY platform** - Supports spotify, deezer, youtube, apple music
+- **Track search** - Search by artist and title, or use a SoundCloud or Bandcamp link with a configured Lavalink v4 node.
   
 </td>
 </tr>

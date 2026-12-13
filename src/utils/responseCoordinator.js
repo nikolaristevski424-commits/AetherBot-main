@@ -2,6 +2,7 @@
 
 import { buildUserErrorEmbed } from './embeds.js';
 import { logger } from './logger.js';
+import { presentReply } from './panels.js';
 
 function getCommandJson(commandData) {
   return commandData?.toJSON ? commandData.toJSON() : commandData;
@@ -86,7 +87,7 @@ export class ResponseCoordinator {
       return null;
     }
 
-    const sentMessage = await this.message.channel.send(payload);
+    const sentMessage = await this.message.channel.send(presentReply(this.interaction, payload));
     this.setReplyMessage(sentMessage);
     return sentMessage;
   }
@@ -109,9 +110,7 @@ export class ResponseCoordinator {
     this.interaction.replied = true;
 
     if (this.message?.channel) {
-      const sentMessage = await this.message.channel.send(payload);
-      this.setReplyMessage(sentMessage);
-      return sentMessage;
+      return this.sendPrefixPayload(payload);
     }
 
     if (this.interaction.deferred) {
@@ -146,13 +145,11 @@ export class ResponseCoordinator {
     const existing = this.getReplyMessage();
     if (existing) {
       try {
-        return await existing.edit(payload);
+        return await existing.edit(presentReply(this.interaction, payload, true));
       } catch (error) {
         logger.debug(`ResponseCoordinator edit failed: ${error.message}`);
         if (this.message?.channel) {
-          const sentMessage = await this.message.channel.send(payload);
-          this.setReplyMessage(sentMessage);
-          return sentMessage;
+          return this.sendPrefixPayload(payload);
         }
         throw error;
       }
@@ -172,7 +169,7 @@ export class ResponseCoordinator {
 
   async followUp(payload) {
     if (this.message?.channel) {
-      return this.message.channel.send(payload);
+      return this.message.channel.send(presentReply(this.interaction, payload));
     }
 
     return this.interaction.followUp(payload);

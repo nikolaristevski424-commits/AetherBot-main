@@ -1,7 +1,7 @@
 // Each key is a public action. Values are existing handlers and persisted access keys.
 export const commandGroups = [
-    ['aether', 'Check Aether’s connection, stats and support links', {
-        info: 'botinfo', ping: 'ping', uptime: 'uptime', stats: 'stats', support: 'support', credits: 'credits',
+    ['aether', 'About Aether, system statistics, support and credits', {
+        info: 'botinfo', stats: 'stats', support: 'support', credits: 'credits',
     }],
     ['lookup', 'Look up a Discord member or server', { user: 'userinfo', avatar: 'avatar', server: 'serverinfo' }],
     ['giveaway', 'Run giveaways in your server', { create: 'gcreate', end: 'gend', reroll: 'greroll', delete: 'gdelete' }],

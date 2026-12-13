@@ -4,6 +4,7 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { handleInteractionError, AetherError, ErrorTypes, replyUserError } from '../../utils/errorHandler.js';
 import { createEmbed, successEmbed, infoEmbed } from '../../utils/embeds.js';
 import { isBotOwner } from '../../config/bot.js';
+import { managePlus } from '../../services/aetherPlus.js';
 import { getDisabledCommands, disableCommand, enableCommand, getDisabledCategories, disableCategory, enableCategory } from '../../services/developer/developerService.js';
 import { STATUS_TEMPLATES } from '../../services/developer/statusTemplates.js';
 
@@ -153,6 +154,10 @@ export default {
         .setName('developers')
         .setDescription('Developer-only tools')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+        .addSubcommand(s => s.setName('plus').setDescription('Grant, revoke or check Aether+ on one server')
+            .addStringOption(o => o.setName('server').setDescription('Discord server ID').setRequired(true).setMinLength(17).setMaxLength(20))
+            .addStringOption(o => o.setName('action').setDescription('Access change').setRequired(true)
+                .addChoices(...['grant', 'revoke', 'status'].map(value => ({ name: value, value })))))
         .addSubcommand((sub) => sub.setName('disable-command').setDescription('Temporarily disable a command bot-wide')
             .addStringOption((o) => o.setName('command').setDescription('Command name, without the slash').setRequired(true))
             .addStringOption((o) => o.setName('reason').setDescription('Shown to anyone who tries to use it while disabled').setRequired(false)))
@@ -177,6 +182,15 @@ export default {
             requireDeveloper(interaction);
 
             switch (interaction.options.getSubcommand()) {
+                case 'plus': {
+                    if (interaction._isPrefixCommand) throw new AetherError('Slash only', ErrorTypes.PERMISSION, 'Use /developers plus in Discord.');
+                    if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+                    const description = await managePlus(interaction.client, interaction.user.id,
+                        interaction.options.getString('server', true), interaction.options.getString('action', true));
+                    return InteractionHelper.safeEditReply(interaction, {
+                        embeds: [createEmbed({ title: 'Aether+ access', description })], allowedMentions: { parse: [] },
+                    });
+                }
                 case 'disable-command': return await handleDisable(interaction);
                 case 'enable-command': return await handleEnable(interaction);
                 case 'list-disabled': return await handleListDisabled(interaction);

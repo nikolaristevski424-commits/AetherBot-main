@@ -22,7 +22,7 @@
     return element;
   }
 
-  const moved = entry => entry.actions.some(action => action.alias);
+  const moved = entry => entry.name === 'ping' || entry.actions.some(action => action.alias);
   const inFilter = (entry, filter) => filter === 'moved' ? moved(entry) : filter === 'all' || entry.category === filter;
 
   function build(entry) {
@@ -43,24 +43,40 @@
       body.append(command);
       if (action.args.length) body.append(el('samp', action.args.join(' ')));
       if (action.description !== entry.description) body.append(el('p', action.description));
-      const alias = el('small', action.alias ? 'Previously /' + action.alias : '');
-      alias.hidden = !action.alias;
+      const previous = action.path === 'ping' ? 'aether ping' : action.alias;
+      const alias = el('small', previous ? 'Previously /' + previous : '');
+      alias.hidden = !previous;
       body.append(alias);
+      if (action.params?.length) {
+        const options = el('dl', '', 'dir-params');
+        for (const param of action.params) {
+          const dt = el('dt', param.name);
+          dt.append(el('span', param.required ? 'Required' : 'Optional', param.required ? 'required' : ''));
+          const dd = el('dd', param.detail);
+          const range = [param.min != null && 'Min ' + param.min, param.max != null && 'Max ' + param.max].filter(Boolean);
+          dd.append(el('span', [param.type, ...range, ...(param.choices || [])].join(' · ')));
+          options.append(dt, dd);
+        }
+        body.append(options);
+      }
       const button = el('button', 'Copy');
       button.type = 'button';
       let copyPath = path;
-      if (moved(entry)) button.disabled = true;
+      const newAction = entry.name === 'plus' || action.path === 'music status';
+      if (moved(entry) || newAction) button.disabled = true;
       let normalLabel = 'Copy';
       button.setAttribute('aria-label', 'Copy ' + path);
-      function showInstalledName() {
+      function showInstalledName(legacy, groupedPing) {
+        const oldPing = action.path === 'ping' && groupedPing;
+        if (!newAction && !oldPing && !(legacy && entry.actions.some(a => a.alias))) return;
         alias.classList.add('dir-live');
         alias.hidden = false;
-        if (!action.alias) {
-          alias.textContent = 'Available with v3.5';
+        if (newAction || (!action.alias && !oldPing)) {
+          alias.textContent = newAction ? 'Available with v3.6' : 'Available with v3.5';
           button.hidden = true;
           return;
         }
-        copyPath = '/' + action.alias;
+        copyPath = '/' + previous;
         alias.textContent = 'Use ' + copyPath + ' on the installed bot';
         normalLabel = 'Copy ' + copyPath;
         button.textContent = normalLabel;
@@ -84,7 +100,8 @@
       });
       row.append(body, button);
       card.append(row);
-      const text = [action.path, action.description, action.alias, ...action.args].join(' ').toLowerCase();
+      const text = [action.path, action.description, previous, ...action.args,
+        ...(action.params || []).flatMap(p => [p.detail, ...(p.choices || [])])].join(' ').toLowerCase();
       return { row, text, action, showInstalledName };
     });
     return { entry, card, size, rows };
@@ -152,10 +169,9 @@
     version.textContent = 'Discord is running v' + runtime.botVersion + (legacy
       ? ' · Copy uses the names available now.'
       : ' · Check /help for commands enabled in your server.');
-    if (legacy) {
-      for (const {rows} of entries) {
-        if (rows.some(({action}) => action.alias)) rows.forEach(item => item.showInstalledName());
-      }
+    const groupedPing = /^3\.5\./.test(runtime.botVersion);
+    if (legacy || groupedPing) {
+      for (const {rows} of entries) rows.forEach(item => item.showInstalledName(legacy, groupedPing));
     }
   }
   init().catch(() => {

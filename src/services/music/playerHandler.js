@@ -1,6 +1,7 @@
 // Player event handlers for Riffy. Adapted from Musicify playerHandler (Apache-2.0).
 
 import { logger } from '../../utils/logger.js';
+import { asPanel } from '../../utils/panels.js';
 import { getGuildMusicData, clearUpdateInterval } from './playerStore.js';
 import {
     buildNowPlayingEmbed,
@@ -23,7 +24,7 @@ async function editOrSendPlayerMessage(client, guildData, channelId, embed, comp
     if (guildData.playerMessageId) {
         try {
             const msg = await channel.messages.fetch(guildData.playerMessageId);
-            await msg.edit(payload);
+            await msg.edit(asPanel(payload, { editing: true }));
             return;
         } catch {
             guildData.playerMessageId = null;
@@ -33,7 +34,7 @@ async function editOrSendPlayerMessage(client, guildData, channelId, embed, comp
     }
 
     try {
-        const newMsg = await channel.send(payload);
+        const newMsg = await channel.send(asPanel(payload));
         guildData.playerMessageId = newMsg.id;
         guildData.playerChannelId = channel.id;
     } catch (error) {
@@ -229,7 +230,8 @@ export function setupPlayerHandler(client) {
         if (guildData.playerChannelId) {
             const channel = client.channels.cache.get(guildData.playerChannelId);
             if (channel) {
-                channel.send(`Failed to play **${track?.info?.title || 'track'}**. Skipping...`).catch(() => null);
+                channel.send({ content: 'Could not play **' + (track?.info?.title || 'track').slice(0, 250) +
+                    '**. Skipping to the next track.', allowedMentions: { parse: [] } }).catch(() => null);
             }
         }
     });

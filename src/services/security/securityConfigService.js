@@ -62,11 +62,12 @@ export const getSecurityConfig = wrapServiceBoundary(async function getSecurityC
     message: 'Failed to read security config', userMessage: 'Failed to load the security configuration.',
 });
 
-export const setProtection = wrapServiceBoundary(async function setProtection(guildId, system, type, updates) {
+export const setProtection = wrapServiceBoundary(async function setProtection(guildId, system, type, updates, quarantineRoleId) {
     return Mutex.runExclusive(getSecurityConfigKey(guildId), async () => {
         const config = mergeConfig(await db.get(getSecurityConfigKey(guildId), null));
         if (!protectionTypes(system).includes(type)) throw new Error('Unknown protection.');
         config[system][type] = { ...config[system][type], ...updates };
+        if (system === 'antiraid' && quarantineRoleId) config.quarantineRoleId = quarantineRoleId;
         await db.set(getSecurityConfigKey(guildId), config);
         return config[system][type];
     });

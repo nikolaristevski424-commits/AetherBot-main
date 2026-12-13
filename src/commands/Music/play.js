@@ -9,7 +9,7 @@ export default {
         .setName('play')
         .setDescription('Play a song or add it to the queue')
         .addStringOption((opt) =>
-            opt.setName('query').setDescription('Song name or URL').setRequired(true),
+            opt.setName('query').setDescription('Artist and song title, or a SoundCloud or Bandcamp link').setRequired(true).setMaxLength(500),
         ),
 
     async execute(interaction, config, client) {

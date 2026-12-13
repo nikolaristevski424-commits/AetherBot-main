@@ -6,7 +6,7 @@ import { InteractionHelper } from '../../utils/interactionHelper.js';
 export default {
     data: new SlashCommandBuilder()
     .setName("stats")
-    .setDescription("View bot statistics"),
+    .setDescription("View server reach, runtime and memory use"),
 
   async execute(interaction) {
     try {
@@ -14,14 +14,15 @@ export default {
       
       const totalGuilds = interaction.client.guilds.cache.size;
       const totalMembers = interaction.client.guilds.cache.reduce(
-        (acc, guild) => acc + guild.memberCount,
+        (acc, guild) => acc + (guild.memberCount || 0),
         0,
       );
       const nodeVersion = process.version;
 
       const embed = createEmbed({ title: "System Statistics", description: "Real-time performance metrics." }).addFields(
         { name: "Servers", value: `${totalGuilds}`, inline: true },
-        { name: "Users", value: `${totalMembers}`, inline: true },
+        { name: "Server memberships", value: `${totalMembers}`, inline: true },
+        { name: "Started", value: interaction.client.readyTimestamp ? "<t:" + Math.floor(interaction.client.readyTimestamp / 1000) + ":R>" : "Connecting", inline: true },
         { name: "Node.js", value: `${nodeVersion}`, inline: true },
         { name: "Discord.js", value: `v${version}`, inline: true },
         {

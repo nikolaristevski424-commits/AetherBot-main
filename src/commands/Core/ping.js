@@ -1,81 +1,32 @@
-import { SlashCommandBuilder, MessageFlags } from 'discord.js';
-import { createEmbed } from '../../utils/embeds.js';
-import { logger } from '../../utils/logger.js';
+import { SlashCommandBuilder } from 'discord.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
+import { asPanel } from '../../utils/panels.js';
+import { createEmbed } from '../../utils/embeds.js';
+
+export function latencyPanel(client, delay, editing = true) {
+    const ws = client.ws.ping;
+    const gateway = Number.isFinite(ws) && ws >= 0 ? Math.round(ws) + ' ms' : 'Measuring…';
+    return asPanel({ embeds: [createEmbed({
+        title: 'Pong!',
+        description: '**' + Math.round(Math.max(0, delay)) + ' ms** response  ·  **' + gateway + '** Discord gateway',
+        color: 'primary',
+    })] }, { editing });
+}
 
 export default {
     data: new SlashCommandBuilder()
-        .setName("ping")
-        .setDescription("Checks the bot's latency and API speed"),
+        .setName('ping')
+        .setDescription('Measure response time and Discord gateway latency'),
 
     async prefixExecute(interaction) {
-        try {
-            const startTime = Date.now();
-            const pingingMessage = await interaction.reply({ content: 'Pinging...' });
-
-            const latency = Date.now() - startTime;
-            const apiLatency = Math.max(0, Math.round(interaction.client.ws.ping));
-
-            const embed = createEmbed({ title: 'Pong!', description: null }).addFields(
-                { name: 'Bot Latency', value: `${latency}ms`, inline: true },
-                { name: 'API Latency', value: `${apiLatency}ms`, inline: true },
-            );
-
-            await pingingMessage.edit({ content: null, embeds: [embed] });
-        } catch (error) {
-            logger.error('Ping prefix command error:', error);
-            if (!interaction.replied && !interaction._replyMessage) {
-                await interaction.channel.send({
-                    embeds: [createEmbed({ title: 'System Error', description: 'Could not determine latency at this time.', color: 'error' })],
-                }).catch(() => {});
-            }
-        }
+        const start = performance.now();
+        const message = await interaction.reply({ content: 'Checking latency…' });
+        await message.edit(latencyPanel(interaction.client, performance.now() - start));
     },
 
     async execute(interaction) {
-        logger.info('execute called - checking if slash command or prefix command');
-        logger.info(`execute - has _commandStartTime: ${!!interaction._commandStartTime}, createdTimestamp: ${interaction.createdTimestamp}`);
-        
-        const deferSuccess = await InteractionHelper.safeDefer(interaction);
-        if (!deferSuccess) {
-            logger.warn(`Ping interaction defer failed`, {
-                userId: interaction.user.id,
-                guildId: interaction.guildId,
-                commandName: 'ping'
-            });
-            return;
-        }
-
-        try {
-            await InteractionHelper.safeEditReply(interaction, {
-                content: "Pinging...",
-            });
-
-            const startTime = interaction._commandStartTime || interaction.createdTimestamp;
-            logger.info(`execute - using startTime: ${startTime}, type: ${interaction._commandStartTime ? 'prefix' : 'slash'}`);
-            const latency = Math.max(0, Date.now() - startTime);
-            const apiLatency = Math.max(0, Math.round(interaction.client.ws.ping));
-            logger.info(`execute - calculated latency: ${latency}ms, apiLatency: ${apiLatency}ms`);
-
-            const embed = createEmbed({ title: "Pong!", description: null }).addFields(
-                { name: "Bot Latency", value: `${latency}ms`, inline: true },
-                { name: "API Latency", value: `${apiLatency}ms`, inline: true },
-            );
-
-            await InteractionHelper.safeEditReply(interaction, {
-                content: null,
-                embeds: [embed],
-            });
-        } catch (error) {
-            logger.error('Ping command error:', error);
-            try {
-                return await InteractionHelper.safeReply(interaction, {
-                    embeds: [createEmbed({ title: 'System Error', description: 'Could not determine latency at this time.', color: 'error' })],
-                    flags: MessageFlags.Ephemeral,
-                });
-            } catch (replyError) {
-                logger.error('Failed to send error reply:', replyError);
-            }
-        }
+        const start = performance.now();
+        if (!await InteractionHelper.safeDefer(interaction)) return;
+        await InteractionHelper.safeEditReply(interaction, latencyPanel(interaction.client, performance.now() - start));
     },
 };

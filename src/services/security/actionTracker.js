@@ -10,10 +10,11 @@ export function trackWindow(previous, event, now, windowSeconds, threshold, cool
     const current = Array.isArray(previous)
         ? { events: previous.map(at => ({ at })), respondedAt: null }
         : previous || { events: [], respondedAt: null };
-    const events = current.events.filter(item => item.at > cutoff);
+    const events = current.events.filter(item => item.at > cutoff && item.at <= now + 5000);
     const total = items => items.reduce((count, item) => count + (item.weight ?? 1), 0);
-    if (event.at <= cutoff || (event.id && events.some(item => item.id === event.id))) {
-        return { state: current, count: total(events), breached: false };
+    if (!Number.isFinite(event.at) || event.at <= cutoff || event.at > now + 5000 ||
+        (event.id && events.some(item => item.id === event.id))) {
+        return { state: { ...current, events }, count: total(events), breached: false, ignored: true };
     }
     events.push(event);
     const count = total(events.slice(-maxEntries));
@@ -32,7 +33,8 @@ function record(key, event, windowSeconds, threshold, cooldown) {
 }
 
 export function recordJoinAndCheck(guildId, windowSeconds, threshold, member) {
-    return record(getSecurityJoinsKey(guildId), { id: `${member.id}:${member.joinedTimestamp}`, at: Date.now() }, windowSeconds, threshold, false);
+    // One account repeatedly leaving and joining must not trigger a mass-join response.
+    return record(getSecurityJoinsKey(guildId), { id: member.id, at: member.joinedTimestamp ?? Date.now() }, windowSeconds, threshold, false);
 }
 
 export function recordActionAndCheck(guildId, category, executorId, windowSeconds, threshold, event) {

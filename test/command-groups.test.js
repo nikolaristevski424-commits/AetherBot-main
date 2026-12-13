@@ -7,18 +7,39 @@ import { getPrefixRestriction } from '../src/config/commands/prefixRestrictions.
 import { isCommandEnabledInConfig, getCommandAccessSnapshot } from '../src/services/commandAccessService.js';
 import { loadCommands, registerCommands } from '../src/handlers/loaders/commandLoader.js';
 import { directory } from '../scripts/command-directory.js';
+import { findActions, usageCard } from '../src/services/commandGuide.js';
+import { asPanel } from '../src/utils/panels.js';
 import { createInitialHelpMenu } from '../src/commands/Core/help.js';
 import { createAllCommandsMenu } from '../src/handlers/help/helpSelectMenus.js';
 
 const client = { user: { username: 'Aether' } };
 await loadCommands(client);
 
+test('every public action has a working help card and search follows access settings', () => {
+    const actions = findActions(client, '');
+    assert.equal(actions.length, directory(client.commands).flatMap(group => group.actions).length);
+    assert.ok(actions.every(a => !a.path.startsWith('developers')));
+    for (const action of actions) {
+        const card = usageCard(action);
+        assert.equal(card.toJSON().title, '/' + action.path);
+        assert.ok(asPanel({ embeds: [card] }).components?.length, action.path);
+    }
+    assert.equal(findActions(client, '/botinfo')[0].path, 'aether info');
+    assert.equal(findActions(client, 'wallet pay', { disabledCommands: ['pay'] }).length, 0);
+    assert.equal(findActions(client, 'cad map')[0].path, 'cad map');
+    assert.ok(!findActions(client, 'ban', {}, { has: () => false }).some(item => item.path === 'ban'));
+});
+
 test('registration keeps all groups and the original option contracts and permissions', async () => {
     let payload;
     const fake = { ...client, rest: { put: async (_, { body }) => { payload = body; } } };
     await registerCommands(fake, { clientId: '123' });
     assert.equal(payload.length, client.commands.size);
-    assert.equal(payload.length, 77);
+    assert.equal(payload.length, 79);
+    assert.ok(client.commands.has('ping'));
+    assert.ok(!client.commands.has('uptime'));
+    assert.deepEqual([...client.commands.get('aether').actions.keys()], ['info','stats','support','credits']);
+    assert.equal(getPrefixRestriction(client.commands.get('plus'), []).blocked, true);
     for (const [group, , mapping] of commandGroups) {
         const json = payload.find(command => command.name === group);
         for (const [action, original] of Object.entries(mapping)) {
