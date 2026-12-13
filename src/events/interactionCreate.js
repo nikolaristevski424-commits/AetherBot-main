@@ -20,6 +20,7 @@ import { isCollectorManagedComponent } from '../utils/collectorComponents.js';
 import { ResponseCoordinator } from '../utils/responseCoordinator.js';
 import { enforceDefaultCommandPermissions } from '../utils/permissionGuard.js';
 import { getDisabledCommandEntry, getDisabledCategoryEntry } from '../services/developer/developerService.js';
+import { previousCommand } from '../config/commands/commandGroups.js';
 
 const COMMAND_ERROR_SUBTYPES = {
   warn: 'warn_failed',
@@ -94,8 +95,10 @@ export default {
               );
             }
 
+            const accessKey = resolveSlashAccessKey(interaction);
+            const original = previousCommand(accessKey);
             if (!isBotOwner(interaction.user.id)) {
-              const disabledEntry = await getDisabledCommandEntry(interaction.commandName);
+              const disabledEntry = await getDisabledCommandEntry(interaction.commandName, accessKey, original);
               const disabledCategoryEntry = command.category ? await getDisabledCategoryEntry(command.category) : null;
               const activeDisable = disabledEntry || disabledCategoryEntry;
               if (activeDisable) {
@@ -123,7 +126,7 @@ export default {
 
             const defaultCooldownSec = Number(botConfig.commands?.defaultCooldown) || 0;
             if (defaultCooldownSec > 0 && !isBotOwner(interaction.user.id)) {
-              const cooldownKey = `${interaction.user.id}:${interaction.commandName}`;
+              const cooldownKey = `${interaction.user.id}:${original || interaction.commandName}`;
               const expiresAt = client.cooldowns.get(cooldownKey);
 
               if (expiresAt && Date.now() < expiresAt) {
@@ -160,7 +163,6 @@ export default {
             let guildConfig = null;
             if (interaction.guild) {
               guildConfig = await getGuildConfig(client, interaction.guild.id, interactionTraceContext);
-              const accessKey = resolveSlashAccessKey(interaction);
               if (!(await isCommandEnabled(client, interaction.guild.id, accessKey, command.category))) {
                 throw createError(
                   `Command ${accessKey} is disabled in this guild`,

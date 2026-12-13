@@ -29,8 +29,10 @@ const COMMAND_COOLDOWN_MS = 5000; // 1 request / 5s per server-key, per the docs
 const MAX_CONSECUTIVE_AUTH_FAILURES = 3;
 
 // Error codes from https://apidocs.erlc.gg/error-codes.md
-const AUTH_ERROR_CODES = new Set([2000, 2001, 2002, 2003, 2004]);
+const AUTH_ERROR_CODES = new Set([2000, 2001, 2002, 2004]);
+const APPLICATION_ERROR_CODES = new Set([2003, 2005]);
 const SERVER_OFFLINE_CODES = new Set([3002]);
+const RESTRICTED_CODES = new Set([4000, 4002, 4003, 9998]);
 const OUTDATED_MODULE_CODE = 9999;
 
 class ErlcApiError extends Error {
@@ -50,8 +52,10 @@ class ErlcApiError extends Error {
 class KeyState {
     constructor() {
         this.lastCommandAt = 0;
+        this.commandInFlight = false;
         this.consecutiveAuthFailures = 0;
         this.blockedUntil = 0; // epoch ms; set after a 429 until Retry-After elapses
+        this.applicationBlock = null;
     }
 }
 
@@ -75,8 +79,11 @@ class ErlcClient {
     }
 
     isKeyBlocked(serverKey) {
+        if (this.globalBlockedUntil > Date.now()) return true;
         const state = this.keyStates.get(serverKey);
         if (!state) return false;
+        const appBlock = state.applicationBlock;
+        if (appBlock && appBlock.key === process.env.ERLC_APPLICATION_KEY?.trim() && appBlock.retryAt > Date.now()) return true;
         if (state.consecutiveAuthFailures >= MAX_CONSECUTIVE_AUTH_FAILURES) return true;
         if (state.blockedUntil && Date.now() < state.blockedUntil) return true;
         return false;
@@ -88,6 +95,13 @@ class ErlcClient {
         }
 
         const state = this._stateFor(serverKey);
+        const applicationKey = process.env.ERLC_APPLICATION_KEY?.trim();
+        const appBlock = state.applicationBlock;
+        if (appBlock && appBlock.key === applicationKey && appBlock.retryAt > Date.now()) {
+            throw new ErlcApiError('Check the PRC application authorization on the bot host.', {
+                kind: 'application_required', code: appBlock.code, retryAfterMs: appBlock.retryAt - Date.now(),
+            });
+        }
 
         if (state.consecutiveAuthFailures >= MAX_CONSECUTIVE_AUTH_FAILURES) {
             throw new ErlcApiError(
@@ -106,10 +120,11 @@ class ErlcClient {
 
         if (isCommand) {
             const sinceLast = Date.now() - state.lastCommandAt;
-            if (sinceLast < COMMAND_COOLDOWN_MS) {
+            if (state.commandInFlight || sinceLast < COMMAND_COOLDOWN_MS) {
+                const retryAfterMs = Math.max(state.commandInFlight ? 1000 : 0, COMMAND_COOLDOWN_MS - sinceLast);
                 throw new ErlcApiError(
-                    `⏱️ Cooldown, not a bug — ER:LC only allows 1 in-game command every 5 seconds per server. Wait ${Math.ceil((COMMAND_COOLDOWN_MS - sinceLast) / 1000)}s and try again.`,
-                    { kind: 'rate_limited', retryAfterMs: COMMAND_COOLDOWN_MS - sinceLast },
+                    'ER:LC allows one in-game command every five seconds per server.',
+                    { kind: 'rate_limited', retryAfterMs },
                 );
             }
         }
@@ -124,11 +139,14 @@ class ErlcClient {
         }
 
         const headers = { 'server-key': serverKey, Accept: 'application/json' };
-        const applicationKey = process.env.ERLC_APPLICATION_KEY?.trim();
         if (applicationKey) headers.Authorization = applicationKey;
         if (body) headers['Content-Type'] = 'application/json';
 
         let response;
+        if (isCommand) {
+            state.lastCommandAt = Date.now();
+            state.commandInFlight = true;
+        }
         try {
             response = await fetch(url, {
                 method,
@@ -140,22 +158,30 @@ class ErlcClient {
         } catch (networkError) {
             logger.error(`[ERLC] Network error calling ${method} ${path}: ${networkError.message}`);
             throw new ErlcApiError(`Could not reach the ER:LC API: ${networkError.message}`, { kind: 'network' });
-        }
-
-        if (isCommand) {
-            state.lastCommandAt = Date.now();
+        } finally {
+            if (isCommand) state.commandInFlight = false;
         }
 
         if (response.status === 429) {
-            let retryAfterMs = 10_000;
+            const now = Date.now();
             const header = response.headers.get('Retry-After');
             const seconds = Number(header);
+            let retryAfterMs;
             if (header && Number.isFinite(seconds) && seconds >= 0) retryAfterMs = Math.max(1000, seconds * 1000);
-            else if (header && Number.isFinite(Date.parse(header))) retryAfterMs = Math.max(1000, Date.parse(header) - Date.now());
-            state.blockedUntil = Date.now() + retryAfterMs;
+            else if (header && Number.isFinite(Date.parse(header))) retryAfterMs = Math.max(1000, Date.parse(header) - now);
+            if (!retryAfterMs) {
+                // Pause other calls while checking the PRC body for a missing header.
+                this.globalBlockedUntil = Math.max(this.globalBlockedUntil, now + 10_000);
+                const payload = await response.json().catch(() => null);
+                const delay = Number(payload?.retry_after);
+                retryAfterMs = Number.isFinite(delay) ? Math.max(10_000, delay * 1000) : 10_000;
+            }
+            state.blockedUntil = Math.max(state.blockedUntil, now + retryAfterMs);
             this.globalBlockedUntil = Math.max(this.globalBlockedUntil, state.blockedUntil);
             logger.warn(`[ERLC] Rate limited on ${path} — backing off ${retryAfterMs}ms per Retry-After.`);
-            throw new ErlcApiError('Rate limited by the ER:LC API.', { kind: 'rate_limited', httpStatus: 429, retryAfterMs });
+            throw new ErlcApiError('Rate limited by the ER:LC API.', {
+                kind: 'rate_limited', httpStatus: 429, retryAfterMs: this.globalBlockedUntil - now,
+            });
         }
 
         let payload = null;
@@ -166,18 +192,28 @@ class ErlcClient {
             // Non-JSON body — fall through with payload = null; handled below per status.
         }
 
-        if (response.status === 403 && Number(payload?.code) === 2005) {
-            state.blockedUntil = Date.now() + 15 * 60_000;
-            throw new ErlcApiError('PRC requires an application key for this deployment.', { kind: 'application_required', code: 2005, httpStatus: 403, retryAfterMs: 15 * 60_000 });
+        const code = /^\d+$/.test(String(payload?.code)) ? Number(payload.code) : null;
+        const errorInfo = { code, httpStatus: response.status };
+        if (!response.ok && APPLICATION_ERROR_CODES.has(code)) {
+            const retryAfterMs = 15 * 60_000;
+            state.applicationBlock = { key: applicationKey, code, retryAt: Date.now() + retryAfterMs };
+            throw new ErlcApiError('Check the PRC application authorization on the bot host.', {
+                ...errorInfo, kind: 'application_required', retryAfterMs,
+            });
+        }
+        if (!response.ok && RESTRICTED_CODES.has(code)) {
+            throw new ErlcApiError('PRC does not allow this operation.', { ...errorInfo, kind: 'restricted' });
+        }
+        if (!response.ok && code === 3001) {
+            throw new ErlcApiError('PRC rejected the command syntax.', { ...errorInfo, kind: 'invalid_command' });
         }
         if (response.status === 401 || response.status === 403) {
             state.consecutiveAuthFailures += 1;
-            const code = payload?.code ?? null;
             throw new ErlcApiError(
                 AUTH_ERROR_CODES.has(code)
                     ? 'This server key is invalid, expired, or banned from the API.'
                     : 'Unauthorized.',
-                { kind: 'auth', code, httpStatus: 403 },
+                { ...errorInfo, kind: 'auth' },
             );
         }
 
@@ -187,24 +223,22 @@ class ErlcClient {
             return payload;
         }
 
-        const code = payload?.code ?? null;
-        const message = payload?.message || payload?.error || `ER:LC API returned HTTP ${response.status}`;
-        logger.warn(`[ERLC] ${method} ${path} failed: HTTP ${response.status}, code=${code}, message=${message}`);
+        logger.warn(`[ERLC] ${method} ${path} failed: HTTP ${response.status}, code=${code}`);
 
-        if (SERVER_OFFLINE_CODES.has(code) || response.status === 422) {
+        if (SERVER_OFFLINE_CODES.has(code)) {
             throw new ErlcApiError('The private server is currently offline (no players in-game).', {
-                kind: 'offline', code, httpStatus: response.status,
+                ...errorInfo, kind: 'offline',
             });
         }
 
         if (code === OUTDATED_MODULE_CODE) {
             throw new ErlcApiError(
                 'The ER:LC in-game module is out of date. Ask staff to have everyone leave and rejoin the private server, then try again.',
-                { kind: 'outdated_module', code, httpStatus: response.status },
+                { ...errorInfo, kind: 'outdated_module' },
             );
         }
 
-        throw new ErlcApiError(message, { kind: 'unknown', code, httpStatus: response.status });
+        throw new ErlcApiError(`ER:LC API returned HTTP ${response.status}`, errorInfo);
     }
 
     /**

@@ -1,10 +1,12 @@
-import { focusCadMapPlayer, renderCadMap } from './map.js?v=3.2.0';
-import { renderMdt, refreshMdt } from './mdt.js';
+import { focusCadMapMarker, renderCadMap } from './map.js?v=3.5.0';
+import { getPlayerSnapshot, matchesPlayer, projectCadPosition } from './mapModel.js';
+import { renderMdt, refreshMdt, clearMdt } from './mdt.js?v=3.5.0';
 
 const loginView = document.querySelector('#loginView');
 const appView = document.querySelector('#appView');
 const loginError = document.querySelector('#loginError');
 const appNotice = document.querySelector('#appNotice');
+const cadViews = document.querySelector('#cadViews');
 const guildSelect = document.querySelector('#serverSelect');
 const avatar = document.querySelector('#userAvatar');
 const initials = document.querySelector('#userInitials');
@@ -28,11 +30,29 @@ try {
 } catch { /* Storage is optional. */ }
 let guilds = [];
 let currentCallFilter = 'active';
-let refreshInFlight = false;
+let refreshController = null;
 let settingsDirty = false;
+let settingsRevision = null;
+let roleRequest = null;
+let rolesReady = false;
+const settingsForm = document.querySelector('#settingsForm');
+function lockSettings(locked) {
+  for (const field of settingsForm.elements) {
+    if (field.id !== 'reloadSettings') field.disabled = locked;
+  }
+}
+function resetSettings() {
+  roleRequest = null;
+  rolesReady = settingsDirty = false;
+  settingsRevision = null;
+  settingsForm.reset();
+  for (const selector of ['#dispatchRoles', '#commandRoles']) document.querySelector(selector).replaceChildren();
+  lockSettings(true);
+}
 let unitDirty = false;
 
 function showNotice(message, isError = false) {
+  delete appNotice.dataset.refreshError;
   appNotice.textContent = message;
   appNotice.classList.toggle('error', isError);
   appNotice.hidden = !message;
@@ -46,13 +66,17 @@ function setNavStatus(state) {
 }
 
 async function api(path, options = {}) {
+  const timeout = AbortSignal.timeout(12_000);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   const response = await fetch(path, {
     credentials: 'same-origin',
     ...options,
+    signal,
     headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
   });
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) throw Object.assign(new Error(data?.error || `Request failed (${response.status}).`), { status: response.status });
+  if (response.status !== 204 && data === null) throw new Error('CAD received an invalid response. Try refreshing.');
   return data;
 }
 
@@ -82,7 +106,10 @@ function setView(name) {
   currentView = name;
   for (const view of views) {
     document.querySelector(`#view-${view}`).hidden = view !== name;
-    document.querySelector(`[data-view="${view}"]`).classList.toggle('active', view === name);
+    const tab = document.querySelector(`[data-view="${view}"]`);
+    tab.classList.toggle('active', view === name);
+    if (name === view) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
   }
 }
 
@@ -96,6 +123,7 @@ function showLogin(error) {
       credentials: 'Discord rejected the CAD authorization. Verify the Wispbyte CAD OAuth client secret belongs to the same Discord application and the registered callback matches this domain.',
       account: 'Discord login succeeded but the CAD could not read your account or guilds. Start again and confirm the requested permissions.',
       denied: 'Discord authorization was cancelled. You can safely try again.',
+      session_expired: 'Your CAD session expired. Sign in again to continue.',
       login_failed: 'CAD sign-in could not finish. Check the bot console for a non-sensitive OAuth error category and retry.'
     };
     loginError.textContent = explanations[error] || explanations.login_failed;
@@ -120,14 +148,18 @@ function renderGuildOptions() {
 
 function renderCalls(calls) {
   const activeCalls = calls.filter((call) => call.status !== 'closed');
+  const units = new Map((currentData?.state.units || []).map(unit => [unit.userId, unit]));
+  const unitName = id => units.get(id)?.callsign || units.get(id)?.username || 'Unlisted unit';
   document.querySelector('#urgentCallCount').textContent = activeCalls.filter((call) => call.priority === 'urgent').length;
   const query = document.querySelector('#callSearch').value.trim().toLowerCase();
   const filteredCalls = calls.filter((call) => {
     if (currentCallFilter === 'active' && call.status === 'closed') return false;
     if (currentCallFilter === 'urgent' && (call.status === 'closed' || call.priority !== 'urgent')) return false;
-    if (!['active', 'urgent'].includes(currentCallFilter) && call.status !== currentCallFilter) return false;
+    if (currentCallFilter === 'mine' && (call.status === 'closed' || !call.assignedUnitIds?.includes(currentUser.id))) return false;
+    if (!['active', 'urgent', 'mine'].includes(currentCallFilter) && call.status !== currentCallFilter) return false;
     if (!query) return true;
-    return [call.title, call.location, call.details, call.createdByName, ...(call.assignedUnitIds || [])]
+    const assigned = call.assignedUnitIds || [];
+    return [call.id, call.title, call.location, call.details, call.createdByName, ...assigned, ...assigned.map(unitName)]
       .some((value) => String(value || '').toLowerCase().includes(query));
   }).sort((left, right) => {
     if (left.priority !== right.priority) return left.priority === 'urgent' ? -1 : 1;
@@ -137,13 +169,16 @@ function renderCalls(calls) {
   document.querySelector('#callQueueCount').textContent = filteredCalls.length;
   const list = document.querySelector('#callsList');
   if (!filteredCalls.length) {
-    list.innerHTML = `<p class="empty-state">${query ? 'No calls match this search.' : 'No calls in this view.'}</p>`;
+    const message = query ? 'No calls match this search.' : currentCallFilter === 'mine'
+      ? 'Your unit has no active assignments.' : 'No calls in this view.';
+    list.innerHTML = `<p class="empty-state">${message}</p>`;
     return;
   }
   list.innerHTML = filteredCalls.map((call) => {
     const assigned = call.assignedUnitIds || [];
     const isMyCall = Boolean(currentUser && assigned.includes(currentUser.id));
     const active = call.status !== 'closed';
+    const onMap = active && projectCadPosition(call.positionX, call.positionZ, currentData.mapTransform);
     const source = call.source === 'erlc_911' ? 'ER:LC 911' : call.source === 'discord_911'
       ? 'Discord 911' : call.source === 'cad_panic' ? 'Officer panic' : 'CAD dispatch';
     return `
@@ -163,8 +198,10 @@ function renderCalls(calls) {
           <span>${assigned.length} unit${assigned.length === 1 ? '' : 's'}</span>
         </div>
         ${call.details ? `<p class="call-details">${escapeHtml(call.details)}</p>` : ''}
+        ${assigned.length ? `<p class="call-responders">Assigned to ${escapeHtml(assigned.map(unitName).join(', '))}</p>` : ''}
       </div>
       <div class="call-actions">
+        ${onMap ? mapButton('call', call.id, call.title) : ''}
         ${active && !isMyCall ? `<button class="mini-button" type="button" data-action="assign-me" data-id="${escapeHtml(call.id)}">${call.status === 'assigned' ? 'Join response' : 'Respond'}</button>` : ''}
         ${active && isMyCall ? '<span class="assigned-me">✓ Your unit assigned</span>' : ''}
         ${!active ? `<button class="mini-button" type="button" data-action="reopen-call" data-id="${escapeHtml(call.id)}">Reopen</button>` : `<button class="mini-button close-call" type="button" data-action="close-call" data-id="${escapeHtml(call.id)}">Close</button>`}
@@ -194,22 +231,58 @@ function renderUnits(units) {
   }
 }
 
-function renderPlayers(players, syncedAt, serverOnline, staff, events) {
-  const isFresh = Boolean(syncedAt && Date.now() - syncedAt <= 90_000);
-  const statusLabel = serverOnline === false ? 'Offline' : !syncedAt ? 'Waiting for sync' : isFresh ? 'Live tracking' : 'Snapshot stale';
+function mapButton(type, id, label) {
+  return `<button class="mini-button map-jump" type="button" data-map-key="${type}:${escapeHtml(id)}" aria-label="Show ${escapeHtml(label)} on map">Map</button>`;
+}
+
+function renderPlayers(state, tracking) {
+  const { playerSyncAt: syncedAt, staff = [], playerEvents: events = [] } = state;
+  const { status, players } = getPlayerSnapshot(state);
+  const feedDelayed = Boolean(tracking?.message && !['current', 'waiting', 'offline'].includes(tracking.status));
+  const isFresh = status === 'current' && !feedDelayed;
+  const statusLabel = status === 'offline' ? 'Offline' : isFresh ? 'Live tracking'
+    : ['current', 'delayed'].includes(status) ? 'Last known roster'
+      : status === 'expired' ? 'Snapshot expired' : 'Waiting for sync';
+  const showCounts = ['current', 'delayed', 'offline'].includes(status);
   const onlineStaff = players.filter((player) => player.isStaff).length;
-  setNavStatus(serverOnline === false ? 'offline' : !syncedAt ? 'idle' : isFresh ? 'live' : 'stale');
-  document.querySelector('#playerCount').textContent = syncedAt ? players.length : '—';
-  document.querySelector('#onlinePlayerCount').textContent = syncedAt ? players.length : '—';
-  document.querySelector('#onlineStaffCount').textContent = syncedAt ? onlineStaff : '—';
-  document.querySelector('#rosterCount').textContent = syncedAt ? players.length : '0';
+  setNavStatus(status === 'offline' ? 'offline' : isFresh ? 'live' : status === 'waiting' && !feedDelayed ? 'idle' : 'stale');
+  document.querySelector('#playerCount').textContent = showCounts ? players.length : '—';
+  document.querySelector('#onlinePlayerCount').textContent = showCounts ? players.length : '—';
+  document.querySelector('#onlineStaffCount').textContent = showCounts ? onlineStaff : '—';
   document.querySelector('#playerSyncTime').textContent = syncedAt ? formatTime(syncedAt) : 'Not synced';
-  document.querySelector('#serverLinkStatus').innerHTML = `<i class="status-dot ${serverOnline === false ? 'offline' : isFresh ? 'ready' : ''}"></i> ${statusLabel}`;
+  document.querySelector('#serverLinkStatus').innerHTML = `<i class="status-dot ${status === 'offline' ? 'offline' : isFresh ? 'ready' : ''}"></i> ${statusLabel}`;
+  const notice = document.querySelector('#trackingNotice');
+  const retry = tracking?.retryAt > Date.now() && tracking.status !== 'unconfigured' ? ` Next check after ${formatTime(tracking.retryAt)}.` : '';
+  const note = tracking?.status !== 'current' && tracking?.message ? tracking.message + retry : '';
+  if (notice.textContent !== note) notice.textContent = note;
+  notice.hidden = !note;
   const table = document.querySelector('#playersTable');
+  const query = document.querySelector('#rosterSearch').value;
+  const filter = document.querySelector('#rosterFilter').value;
+  const mapPosition = player => projectCadPosition(player.locationX, player.locationZ, currentData.mapTransform);
+  const visible = players.filter(player => {
+    if (!matchesPlayer(player, query)) return false;
+    if (filter === 'staff') return player.isStaff;
+    if (filter === 'wanted') return player.wantedStars > 0;
+    if (filter === 'located') return Boolean(mapPosition(player));
+    return true;
+  });
+  document.querySelector('#rosterCount').textContent = showCounts
+    ? visible.length === players.length ? String(players.length) : `${visible.length} of ${players.length}`
+    : '—';
   if (!players.length) {
-    table.innerHTML = `<tr><td colspan="6" class="empty-state">${syncedAt ? serverOnline === false ? 'The private server is offline.' : 'No players in the ER:LC server.' : 'Waiting for the first ER:LC sync.'}</td></tr>`;
+    const empty = {
+      offline: 'The private server is offline.',
+      current: 'No players were present at the last check.',
+      delayed: 'No players were present at the last check.',
+      expired: 'Player locations are hidden until a fresh roster arrives.',
+      waiting: 'Waiting for the first ER:LC sync.',
+    };
+    table.innerHTML = `<tr><td colspan="6" class="empty-state">${empty[status]}</td></tr>`;
+  } else if (!visible.length) {
+    table.innerHTML = '<tr><td colspan="6" class="empty-state">No players match these filters.</td></tr>';
   } else {
-    table.innerHTML = players.slice().sort((left, right) => {
+    table.innerHTML = visible.sort((left, right) => {
       if (left.isStaff !== right.isStaff) return left.isStaff ? -1 : 1;
       return left.player.localeCompare(right.player);
     }).map((player) => {
@@ -223,11 +296,13 @@ function renderPlayers(players, syncedAt, serverOnline, staff, events) {
       const coordinates = Number.isFinite(player.locationX) && Number.isFinite(player.locationZ)
         ? `X ${player.locationX.toFixed(0)} / Z ${player.locationZ.toFixed(0)}`
         : '';
+      const locate = currentData.permissions.dispatch && mapPosition(player)
+        ? mapButton('player', player.robloxId || player.player, player.player) : '';
       return `<tr class="${player.isStaff ? 'player-is-staff' : ''}">
         <td>${profile}${staffBadge}<small class="player-id">${robloxId ? `ID ${escapeHtml(robloxId)}` : ''}</small></td>
         <td><strong>${escapeHtml(player.team || 'Unknown')}</strong><small class="player-permission">${escapeHtml(player.permission || 'Normal')}</small></td>
         <td>${escapeHtml(player.callsign || '—')}</td>
-        <td>${escapeHtml(player.location || 'Location unavailable')}<small class="player-coordinates">${coordinates}</small></td>
+        <td>${escapeHtml(player.location || 'Location unavailable')}<small class="player-coordinates">${coordinates}</small>${locate}</td>
         <td>${formatDuration(sessionDuration)}</td>
         <td class="${player.wantedStars > 0 ? 'wanted' : ''}">${player.wantedStars > 0 ? `${escapeHtml(player.wantedStars)} ★` : '—'}</td>
       </tr>`;
@@ -290,12 +365,14 @@ function renderDispatchActivity(entries) {
 }
 
 function renderSettings(data) {
-  const settingsForm = document.querySelector('#settingsFormSection');
+  const section = document.querySelector('#settingsFormSection');
   const readOnly = document.querySelector('#settingsReadOnly');
-  settingsForm.hidden = !data.permissions.manager;
+  section.hidden = !data.permissions.manager;
   readOnly.hidden = data.permissions.manager;
   document.querySelector('#commandSection').hidden = !data.permissions.commands;
-  if (!data.permissions.manager || settingsDirty) return;
+  if (!data.permissions.manager) { resetSettings(); return; }
+  if (settingsDirty) return;
+  settingsRevision = data.config?.revision;
 
   const selectedMode = ['discord','web','hybrid'].includes(data.config?.experienceMode)
     ? data.config.experienceMode : 'hybrid';
@@ -327,100 +404,132 @@ function renderData(data) {
   renderCalls(data.state.calls || []);
   renderDispatchActivity(data.dispatchActivity || []);
   renderUnits(data.state.units || []);
-  renderPlayers(data.state.players || [], data.state.playerSyncAt, data.state.serverOnline, data.state.staff || [], data.state.playerEvents || []);
+  renderPlayers(data.state, data.tracking);
   renderSettings(data);
   if (data.permissions.dispatch) {
     renderCadMap(data);
-    if (currentView === 'map' && navigation.guild === data.guild.id && /^\d{1,20}$/.test(navigation.focus || '') && focusCadMapPlayer(navigation.focus)) navigation.focus = null;
+    if (currentView === 'map' && navigation.guild === data.guild.id && /^\d{1,20}$/.test(navigation.focus || '') && focusCadMapMarker('player:' + navigation.focus)) navigation.focus = null;
     renderMdt({ ...data, currentUserId: currentUser?.id });
   } else {
     renderCadMap(null);
-    // A user who loses CAD dispatch access must not keep stale MDT or map
-    // contents on screen, or continue making unauthorized refresh requests.
-    for (const id of ['mdtRecordList','mdtBoloList','mdtPlayerList','mdtAssignedList','mdtBaseHistory',
-      'mdtActiveAlerts','cadMapPins','cadMapList','cadMapDetails']) {
-      document.getElementById(id)?.replaceChildren();
-    }
+    clearMdt();
+    document.querySelector('#callDialog').close();
   }
   document.querySelector('#syncIndicator').classList.add('ready');
   document.querySelector('#syncIndicator').classList.remove('error');
   document.querySelector('#lastUpdateLabel').textContent = `Updated ${formatTime(Date.now())}`;
   if (!data.permissions.dispatch && data.permissions.commands) setView('erlc');
   if (data.permissions.manager && !data.permissions.dispatch && !data.permissions.commands) setView('settings');
+  if (!data.permissions.manager && currentView === 'settings' && data.permissions.dispatch) setView('dispatch');
+  if (currentView === 'settings' && !roleRequest) void loadRoles();
+  cadViews.hidden = false;
 }
 
 async function loadGuildData() {
   if (!guildSelect.value) return;
-  const requestGuild = guildSelect.value;
-  if (requestGuild !== currentData?.guild?.id) { currentData = null; renderCadMap(null); }
-  currentGuild = requestGuild;
-  settingsDirty = false;
+  currentGuild = guildSelect.value;
+  currentData = null;
+  cadViews.hidden = true;
+  renderCadMap(null);
+  clearMdt();
+  document.querySelector('#callDialog').close();
+  document.querySelector('#callForm').reset();
+  document.querySelector('#commandInput').value = '';
+  document.querySelector('#rosterSearch').value = '';
+  document.querySelector('#rosterFilter').value = 'all';
+  document.querySelector('#callSearch').value = '';
+  setCallFilter('active');
+  resetSettings();
   unitDirty = false;
   const guild = guilds.find((item) => item.id === currentGuild);
   document.querySelector('#footerServer').textContent = guild?.name || 'CAD';
-  showNotice('');
-  try {
-    const data = await api(guildDataPath(requestGuild));
-    if (requestGuild !== currentGuild) return;
-    renderData(data);
-    renderGuildOptions();
-  } catch (error) {
-    showNotice(error.message, true);
-  }
+  showNotice('Loading server…');
+  await refreshData({ supersede: true });
 }
 
 function guildDataPath(id) {
-  const live = ['map', 'erlc'].includes(currentView) || (navigation.view === 'map' && navigation.guild === id);
+  const live = ['map', 'erlc'].includes(currentView) || (navigation.focus && navigation.guild === id);
   return `/cad/api/guilds/${encodeURIComponent(id)}${live ? '?tracking=1' : ''}`;
 }
 
-async function refreshData() {
-  if (refreshInFlight || !currentGuild) return;
-  refreshInFlight = true;
+async function refreshData({ supersede = false } = {}) {
+  if ((!supersede && refreshController) || !currentGuild) return;
+  refreshController?.abort();
+  const controller = new AbortController();
+  refreshController = controller;
   lastRefreshAttempt = Date.now();
   const requestGuild = currentGuild;
   const refreshButton = document.querySelector('#refreshButton');
+  refreshButton.disabled = true;
   try {
-    const data = await api(guildDataPath(requestGuild));
-    if (requestGuild === currentGuild) renderData(data);
+    const data = await api(guildDataPath(requestGuild), { signal: controller.signal });
+    if (refreshController !== controller) return;
+    const wasLoading = !currentData;
+    renderData(data);
+    if (wasLoading || appNotice.dataset.refreshError) showNotice('');
+    delete appNotice.dataset.refreshError;
   } catch (error) {
-    if (requestGuild !== currentGuild) return;
-    if ([401, 403].includes(error.status)) { currentData = null; renderCadMap(null); showLogin(); }
-    else if (currentData?.permissions.dispatch) renderCadMap(currentData);
+    if (refreshController !== controller) return;
+    if ([401, 403].includes(error.status)) {
+      currentData = null;
+      cadViews.hidden = true;
+      document.querySelector('#callDialog').close();
+      renderCadMap(null);
+      clearMdt();
+      resetSettings();
+      if (error.status === 401) {
+        currentGuild = null;
+        showLogin('session_expired');
+        return;
+      }
+    } else if (currentData) {
+      renderPlayers(currentData.state, currentData.tracking);
+      if (currentData.permissions.dispatch) {
+        renderCadMap(currentData);
+        renderMdt({ ...currentData, currentUserId: currentUser?.id });
+      }
+    }
     document.querySelector('#syncIndicator').classList.add('error');
     document.querySelector('#syncIndicator').classList.remove('ready');
     document.querySelector('#lastUpdateLabel').textContent = 'Refresh failed';
     setNavStatus('error');
-    showNotice(error.message, true);
+    showNotice(error.name === 'TimeoutError' ? 'CAD did not respond in time. Try refreshing.' : error.message, true);
+    appNotice.dataset.refreshError = 'true';
   } finally {
-    refreshInFlight = false;
-    refreshButton.disabled = false;
+    if (refreshController === controller) {
+      refreshController = null;
+      refreshButton.disabled = false;
+    }
   }
 }
 
 async function handleAction(action) {
-  if (!currentGuild) return;
+  const guildId = currentData?.guild.id;
   const target = action.target.closest('[data-action]');
-  if (!target) return;
+  if (!guildId || !target || target.disabled) return;
   const callId = target.dataset.id;
+  const path = `/cad/api/guilds/${guildId}/calls/${callId}`;
+  target.disabled = true;
   try {
     if (target.dataset.action === 'close-call') {
-      await api(`/cad/api/guilds/${currentGuild}/calls/${callId}`, { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) });
+      await api(path, { method: 'PATCH', body: JSON.stringify({ status: 'closed' }) });
     } else if (target.dataset.action === 'assign-me') {
       const units = currentData.state.units || [];
       if (!units.some(unit => unit.userId === currentUser.id && unit.status && unit.status !== 'off_duty')) {
         throw new Error('Set an on-duty status before assigning yourself to a call.');
       }
-      await api(`/cad/api/guilds/${currentGuild}/calls/${callId}`, {
+      await api(path, {
         method: 'PATCH',
         body: JSON.stringify({ addAssignedUnitId: currentUser.id }),
       });
     } else if (target.dataset.action === 'reopen-call') {
-      await api(`/cad/api/guilds/${currentGuild}/calls/${callId}`, { method: 'PATCH', body: JSON.stringify({ status: 'open' }) });
+      await api(path, { method: 'PATCH', body: JSON.stringify({ status: 'open' }) });
     }
-    await refreshData();
+    if (guildId === currentGuild) await refreshData({ supersede: true });
   } catch (error) {
-    showNotice(error.message, true);
+    if (guildId === currentGuild) showNotice(error.message, true);
+  } finally {
+    target.disabled = false;
   }
 }
 
@@ -452,7 +561,7 @@ async function initialize() {
     if (['map', 'mdt'].includes(navigation.view) && currentData?.permissions.dispatch) {
       setView(navigation.view);
       if (navigation.view === 'map') {
-        if (currentGuild === navigation.guild && /^\d{1,20}$/.test(navigation.focus || '') && focusCadMapPlayer(navigation.focus)) navigation.focus = null;
+        if (currentGuild === navigation.guild && /^\d{1,20}$/.test(navigation.focus || '') && focusCadMapMarker('player:' + navigation.focus)) navigation.focus = null;
         void refreshData();
       }
     }
@@ -477,8 +586,13 @@ document.querySelector('#closeDialogButton').addEventListener('click', () => doc
 document.querySelector('#cancelCallButton').addEventListener('click', () => document.querySelector('#callDialog').close());
 document.querySelector('#callForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  const guildId = currentData?.guild.id;
+  if (!guildId || button.disabled) return;
+  button.disabled = true;
   try {
-    await api(`/cad/api/guilds/${currentGuild}/calls`, {
+    await api(`/cad/api/guilds/${guildId}/calls`, {
       method: 'POST',
       body: JSON.stringify({
         title: document.querySelector('#callTitle').value,
@@ -487,21 +601,49 @@ document.querySelector('#callForm').addEventListener('submit', async (event) => 
         priority: document.querySelector('#callPriority').value,
       }),
     });
+    if (guildId !== currentGuild) return;
     document.querySelector('#callDialog').close();
-    event.currentTarget.reset();
-    await refreshData();
-  } catch (error) { setNavStatus('error'); showNotice(error.message, true); }
+    form.reset();
+    await refreshData({ supersede: true });
+  } catch (error) {
+    if (guildId === currentGuild) showNotice(error.message, true);
+  } finally {
+    button.disabled = false;
+  }
 });
 document.querySelector('#callsList').addEventListener('click', handleAction);
+cadViews.addEventListener('click', event => {
+  const target = event.target.closest('[data-map-key]');
+  if (!target || !currentData?.permissions.dispatch) return;
+  const previousView = currentView;
+  setView('map');
+  if (!focusCadMapMarker(target.dataset.mapKey)) {
+    setView(previousView);
+    showNotice('That position is no longer available. Refresh the roster or call queue.', true);
+    return;
+  }
+  navigation.focus = null;
+  showNotice('');
+  void refreshData();
+});
+for (const id of ['rosterSearch', 'rosterFilter']) {
+  document.getElementById(id).addEventListener('input', () => {
+    if (currentData) renderPlayers(currentData.state, currentData.tracking);
+  });
+}
 document.querySelector('#callSearch').addEventListener('input', () => renderCalls(currentData?.state.calls || []));
+function setCallFilter(filter) {
+  currentCallFilter = filter;
+  for (const filterButton of document.querySelectorAll('.filter-button')) {
+    const active = filterButton.dataset.filter === filter;
+    filterButton.classList.toggle('active', active);
+    filterButton.setAttribute('aria-pressed', String(active));
+  }
+}
 document.querySelector('#callFilters').addEventListener('click', (event) => {
   const button = event.target.closest('[data-filter]');
   if (!button) return;
-  currentCallFilter = button.dataset.filter;
-  for (const filterButton of document.querySelectorAll('.filter-button')) {
-    filterButton.classList.toggle('active', filterButton === button);
-    filterButton.setAttribute('aria-pressed', String(filterButton === button));
-  }
+  setCallFilter(button.dataset.filter);
   renderCalls(currentData?.state.calls || []);
 });
 document.querySelector('#refreshButton').addEventListener('click', refreshData);
@@ -509,58 +651,96 @@ document.querySelector('#unitForm').addEventListener('input', () => { unitDirty 
 document.querySelector('#unitForm').addEventListener('change', () => { unitDirty = true; });
 document.querySelector('#unitForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const guildId = currentData?.guild.id;
+  if (!guildId) return;
   try {
-    await api(`/cad/api/guilds/${currentGuild}/units/me`, {
+    await api(`/cad/api/guilds/${guildId}/units/me`, {
       method: 'PUT',
       body: JSON.stringify({ callsign: document.querySelector('#callsignInput').value, status: document.querySelector('#unitStatusSelect').value }),
     });
+    if (guildId !== currentGuild) return;
     unitDirty = false;
-    await refreshData();
-  } catch (error) { showNotice(error.message, true); }
+    await refreshData({ supersede: true });
+  } catch (error) { if (guildId === currentGuild) showNotice(error.message, true); }
 });
 document.querySelector('#syncPlayersButton').addEventListener('click', async (event) => {
   const button = event.currentTarget;
+  const guildId = currentData?.guild.id;
+  if (!guildId) return;
   button.disabled = true;
   try {
-    await api(`/cad/api/guilds/${currentGuild}/sync-players`, { method: 'POST', body: '{}' });
-    await refreshData();
-    setView('erlc');
-  } catch (error) { showNotice(error.message, true); }
+    const { count, tracking } = await api(`/cad/api/guilds/${guildId}/sync-players`, { method: 'POST', body: '{}' });
+    if (guildId !== currentGuild) return;
+    await refreshData({ supersede: true });
+    if (guildId === currentGuild && currentData) {
+      const message = tracking?.message || (Number.isInteger(count)
+        ? `Roster updated. ${count} ${count === 1 ? 'player' : 'players'} at the last check.`
+        : 'Showing the latest roster. ER:LC updates are already scheduled.');
+      showNotice(message);
+    }
+  } catch (error) { if (guildId === currentGuild) showNotice(error.message, true); }
   finally { button.disabled = false; }
 });
 document.querySelector('#commandForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const guildId = currentData?.guild.id;
+  const button = event.currentTarget.querySelector('[type="submit"]');
+  if (!guildId || button.disabled) return;
   const input = document.querySelector('#commandInput');
+  const command = input.value;
+  button.disabled = true;
   try {
-    await api(`/cad/api/guilds/${currentGuild}/commands`, { method: 'POST', body: JSON.stringify({ command: input.value }) });
-    input.value = '';
-    showNotice('ER:LC command sent.');
-  } catch (error) { showNotice(error.message, true); }
+    const result = await api(`/cad/api/guilds/${guildId}/commands`, { method: 'POST', body: JSON.stringify({ command }) });
+    if (guildId !== currentGuild) return;
+    if (input.value === command) input.value = '';
+    showNotice(result.audited === false ? 'ER:LC accepted the command. CAD could not write its audit entry.' : 'ER:LC command sent.');
+  } catch (error) {
+    if (guildId === currentGuild) showNotice(error.name === 'TimeoutError'
+      ? 'CAD could not confirm the command. Check in-game before retrying.' : error.message, true);
+  } finally {
+    button.disabled = false;
+  }
 });
 document.querySelector('#settingsForm').addEventListener('change', () => { settingsDirty = true; });
 document.querySelector('#settingsForm').addEventListener('submit', async (event) => {
   event.preventDefault();
+  const guildId = currentData?.guild.id;
+  if (!guildId || !currentData.permissions.manager || !rolesReady || !settingsRevision || event.currentTarget.querySelector('[type="submit"]').disabled) return;
+  const request = roleRequest;
+  lockSettings(true);
+  document.querySelector('#reloadSettings').disabled = true;
   const selectedValues = (selector) => [...document.querySelector(selector).selectedOptions].map((option) => option.value);
   try {
-    const result = await api(`/cad/api/guilds/${currentGuild}/settings`, {
+    const result = await api(`/cad/api/guilds/${guildId}/settings`, {
       method: 'PUT',
       body: JSON.stringify({
         dispatchRoleIds: selectedValues('#dispatchRoles'),
         commandRoleIds: selectedValues('#commandRoles'),
+        revision: settingsRevision,
         experienceMode: document.querySelector('input[name="cadExperience"]:checked')?.value || 'hybrid',
       }),
     });
+    if (guildId !== currentGuild || request !== roleRequest || !currentData) return;
     currentData.config = result.config;
+    settingsRevision = result.config.revision;
     settingsDirty = false;
     showNotice('CAD experience and role access saved. Your Discord commands and web CAD continue sharing one database.');
-    await refreshData();
-  } catch (error) { showNotice(error.message, true); }
+    await refreshData({ supersede: true });
+  } catch (error) { if (request === roleRequest) showNotice(error.message, true); }
+  finally {
+    if (request === roleRequest) lockSettings(false);
+    document.querySelector('#reloadSettings').disabled = false;
+  }
 });
 
 async function loadRoles() {
-  if (!currentGuild || !currentData?.permissions.manager) return;
+  const guildId = currentData?.guild.id;
+  if (!guildId || !currentData.permissions.manager || roleRequest) return;
+  const request = roleRequest = {};
+  lockSettings(true);
   try {
-    const { roles } = await api(`/cad/api/guilds/${currentGuild}/roles`);
+    const { roles } = await api(`/cad/api/guilds/${guildId}/roles`);
+    if (request !== roleRequest || guildId !== currentGuild || !currentData?.permissions.manager) return;
     for (const selector of ['#dispatchRoles', '#commandRoles']) {
       const select = document.querySelector(selector);
       select.replaceChildren(...roles.map((role) => {
@@ -571,9 +751,21 @@ async function loadRoles() {
       }));
     }
     renderSettings(currentData);
-  } catch (error) { showNotice(error.message, true); }
+    rolesReady = true;
+    lockSettings(false);
+  } catch (error) {
+    if (request !== roleRequest) return;
+    roleRequest = null;
+    showNotice(error.message + ' Reload settings to try again.', true);
+  }
 }
 
+document.querySelector('#reloadSettings').addEventListener('click', async () => {
+  if (settingsDirty && !window.confirm('Discard your unsaved changes and reload access settings?')) return;
+  resetSettings();
+  showNotice('');
+  await refreshData({ supersede: true });
+});
 document.querySelector('[data-view="settings"]').addEventListener('click', loadRoles);
 setInterval(() => {
   const interval = ['map', 'erlc'].includes(currentView) ? 10_000 : 15_000;

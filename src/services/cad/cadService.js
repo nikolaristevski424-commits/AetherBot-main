@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { PermissionFlagsBits } from 'discord.js';
 import { deleteFromDb, getFromDb, setInDb } from '../../utils/database.js';
 import { validate911Input, normalizeErlc911 } from './dispatchCore.js';
@@ -36,7 +36,14 @@ export async function getCadGuildConfig(guildId) {
     return { ...config, experienceMode: normalizeCadExperienceMode(config?.experienceMode) };
 }
 
-export async function setCadGuildConfig(guildId, updates) {
+export function cadAccessRevision(config) {
+    return createHash('sha256').update(JSON.stringify([
+        [...(config.dispatchRoleIds || [])].sort(), [...(config.commandRoleIds || [])].sort(),
+        normalizeCadExperienceMode(config.experienceMode),
+    ])).digest('base64url');
+}
+
+export async function setCadGuildConfig(guildId, updates, expectedRevision) {
     // Serialize configuration writes too: two administrators may change the
     // dispatch channel and interface mode at the same time.
     if (updates.experienceMode !== undefined && !CAD_EXPERIENCE_MODES.includes(updates.experienceMode)) {
@@ -49,6 +56,9 @@ export async function setCadGuildConfig(guildId, updates) {
     await previous;
     try {
         const existing = await getCadGuildConfig(guildId);
+        if (expectedRevision !== undefined && expectedRevision !== cadAccessRevision(existing)) {
+            throw Object.assign(new Error('CAD access changed.'), { code: 'CAD_ACCESS_CONFLICT' });
+        }
         const config = {
             dispatchRoleIds: updates.dispatchRoleIds ?? existing.dispatchRoleIds ?? [],
             commandRoleIds: updates.commandRoleIds ?? existing.commandRoleIds ?? [],
@@ -394,11 +404,13 @@ export async function recordCadCommand(guildId, actor, command) {
     });
 }
 
-export async function getCadGuildAccess(client, userId, guildId) {
+export async function getCadGuildAccess(client, userId, guildId, { refreshMember = false } = {}) {
     const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
     if (!guild) return null;
 
-    const member = guild.members.cache.get(userId) || await guild.members.fetch(userId).catch(() => null);
+    const member = refreshMember
+        ? await guild.members.fetch({ user: userId, force: true }).catch(() => null)
+        : guild.members.cache.get(userId) || await guild.members.fetch(userId).catch(() => null);
     if (!member) return null;
 
     const config = await getCadGuildConfig(guildId);

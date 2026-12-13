@@ -37,7 +37,10 @@
    results.replaceChildren();
    const q=input.value.trim().toLowerCase();
    const filtered=destinations.filter(d=>(d.title+' '+d.detail).toLowerCase().includes(q));
-   if(!filtered.length){const empty=document.createElement('p');empty.textContent='No matching pages';results.append(empty);return}
+   if(q) filtered.push({
+     title: 'Search commands for “' + q.slice(0, 45) + '”', detail: 'Open the command directory',
+     href: '/commands/?q=' + encodeURIComponent(q.slice(0, 100)), icon: '/'
+   });
    for(const item of filtered){
      const link=document.createElement('a');link.href=item.href;link.className='aether-quicknav-result';
      const mark=document.createElement('span');mark.textContent=item.icon;mark.className='aether-quicknav-icon';

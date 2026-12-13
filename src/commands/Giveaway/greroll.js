@@ -75,7 +75,7 @@ export default {
             throw new AetherError(
                 `Giveaway still active: ${messageId}`,
                 ErrorTypes.VALIDATION,
-                "This giveaway is still active. Please use `/gend` to end it first.",
+                "This giveaway is still active. Please use `/giveaway end` to end it first.",
                 { messageId, status: 'active' }
             );
         }

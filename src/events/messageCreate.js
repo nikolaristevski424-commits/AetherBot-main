@@ -12,6 +12,8 @@ import { getCommandPrefix, getBotMessage, isBotOwner, isCommandCategoryEnabled, 
 import { enforceAbuseProtection, formatCooldownDuration } from '../utils/abuseProtection.js';
 import { createEmbed } from '../utils/embeds.js';
 import { isCommandEnabled } from '../services/commandAccessService.js';
+import { resolveGroupedPrefix } from '../config/commands/commandGroups.js';
+import { getDisabledCommandEntry, getDisabledCategoryEntry } from '../services/developer/developerService.js';
 import {
   getCountingGameConfig,
   saveCountingGameConfig,
@@ -27,8 +29,6 @@ export default {
   async execute(message, client) {
     try {
       if (message.author.bot || !message.guild) return;
-
-      logger.debug(`Message received from ${message.author.tag}: ${message.content}`);
 
       const countingProcessed = await handleCountingGame(message, client);
       if (countingProcessed) {
@@ -62,16 +62,16 @@ async function handlePrefixCommand(message, client) {
       args = [musicPrefixShortcut, ...args];
     }
 
-    logger.info(`Prefix command detected: ${commandName}, args: ${args.join(', ')}`);
-
-    const resolvedCommandName = resolveCommandAlias(commandName);
-    logger.info(`Resolved command name: ${resolvedCommandName}`);
-    const command = client.commands.get(resolvedCommandName);
+    const route = resolveGroupedPrefix(client.commands, resolveCommandAlias(commandName).toLowerCase(), args);
+    const { command, root } = route;
+    args = route.args;
 
     if (!command) {
-      logger.warn(`Command not found: ${resolvedCommandName}`);
+      if (root) await message.channel.send('Choose an action for `/' + root.data.name + '` • ' + [...root.actions.keys()].join(', '));
       return; 
     }
+    const resolvedCommandName = command.data.name;
+    const accessKey = route.accessKey || resolvePrefixAccessKey(command.data, args);
 
     if (isMaintenanceMode() && !isBotOwner(message.author.id)) {
       await message.channel.send({
@@ -100,7 +100,7 @@ async function handlePrefixCommand(message, client) {
       if (restriction.blocked && restriction.reason) {
         const embed = createEmbed({
           title: 'Slash Command Only',
-          description: `${restriction.reason}\nUse \`/${resolvedCommandName}\` instead.`,
+            description: `${restriction.reason}\nUse \`/${accessKey}\` instead.`,
           color: 'info',
         });
         await message.channel.send({ embeds: [embed] }).catch(() => {});
@@ -108,7 +108,11 @@ async function handlePrefixCommand(message, client) {
       return;
     }
 
-    if (!(await isCommandEnabled(client, message.guild.id, resolvePrefixAccessKey(command.data, args), command.category))) {
+    const blocked = !isBotOwner(message.author.id) && (
+      await getDisabledCommandEntry(resolvedCommandName, root?.data.name, accessKey) ||
+      await getDisabledCategoryEntry(command.category)
+    );
+    if (blocked || !(await isCommandEnabled(client, message.guild.id, accessKey, command.category))) {
       const embed = createEmbed({
         title: 'Command Disabled',
         description: 'This command has been disabled for this server.',

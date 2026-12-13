@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="/cad/assets/styles.css">
   <link rel="stylesheet" href="/cad/assets/map.css?v=3.2.0">
   <link rel="stylesheet" href="/cad/assets/mdt.css">
-  <link rel="stylesheet" href="/cad/assets/experience.css">
-  <script src="/cad/assets/app.js?v=3.2.0" type="module"></script>
+  <link rel="stylesheet" href="/cad/assets/experience.css?v=3.5.0">
+  <script src="/cad/assets/app.js?v=3.5.0" type="module"></script>
 </head>
 <body>
   <main id="loginView" class="login-view" hidden>
@@ -53,6 +53,7 @@
 
       <div class="content-wrap">
         <div id="appNotice" class="notice" role="status" hidden></div>
+        <div id="cadViews" hidden>
         <section id="view-dispatch" class="view">
           <div class="page-heading">
             <div><p class="eyebrow">FIELD OPERATIONS <span id="todayLabel"></span></p><h1>Dispatch</h1></div>
@@ -69,9 +70,10 @@
             <section class="section-block call-section">
               <div class="section-heading"><div><p class="eyebrow">ACTIVE INCIDENTS</p><h2>Call queue</h2></div><span id="callQueueCount" class="count-label">0</span></div>
               <div class="queue-toolbar">
-                <label class="search-field"><span aria-hidden="true">⌕</span><input id="callSearch" type="search" placeholder="Search calls or locations" aria-label="Search calls or locations"></label>
+                <label class="search-field"><span aria-hidden="true">⌕</span><input id="callSearch" type="search" placeholder="Case, unit or location" aria-label="Search cases, assigned units or locations"></label>
                 <div id="callFilters" class="segmented-control" role="group" aria-label="Filter calls">
-                  <button class="filter-button active" type="button" data-filter="active">Active</button>
+                  <button class="filter-button active" type="button" data-filter="active" aria-pressed="true">Active</button>
+                  <button class="filter-button" type="button" data-filter="mine" aria-pressed="false">My calls</button>
                   <button class="filter-button" type="button" data-filter="open">Open</button>
                   <button class="filter-button" type="button" data-filter="assigned">Assigned</button>
                   <button class="filter-button" type="button" data-filter="urgent">Urgent</button>
@@ -265,14 +267,24 @@
             <button id="syncPlayersButton" class="button button-primary" type="button"><span aria-hidden="true">↻</span> Sync players</button>
           </div>
           <div class="tracker-strip">
-            <div class="tracker-stat"><span>IN GAME</span><strong id="onlinePlayerCount">—</strong></div>
-            <div class="tracker-stat"><span>STAFF ONLINE</span><strong id="onlineStaffCount">—</strong></div>
+            <div class="tracker-stat"><span>PLAYERS AT LAST CHECK</span><strong id="onlinePlayerCount">—</strong></div>
+            <div class="tracker-stat"><span>STAFF AT LAST CHECK</span><strong id="onlineStaffCount">—</strong></div>
             <div class="tracker-stat tracker-state"><span>SERVER</span><strong id="serverLinkStatus"><i class="status-dot"></i> Waiting for sync</strong></div>
             <div class="tracker-stat tracker-state"><span>LAST SNAPSHOT</span><strong id="playerSyncTime">Not synced</strong></div>
           </div>
+          <p id="trackingNotice" class="notice" role="status" hidden></p>
           <div class="erlc-grid">
             <section class="section-block player-section">
               <div class="section-heading"><div><p class="eyebrow">LIVE PRIVATE SERVER</p><h2>Player roster</h2></div><span id="rosterCount" class="count-label">0</span></div>
+              <div class="roster-tools">
+                <label class="search-field"><span aria-hidden="true">⌕</span><input id="rosterSearch" type="search" maxlength="100" placeholder="Name, callsign or postal" aria-label="Search players, callsigns, teams or locations"></label>
+                <select id="rosterFilter" aria-label="Filter player roster">
+                  <option value="all">All players</option>
+                  <option value="staff">Staff</option>
+                  <option value="wanted">Wanted</option>
+                  <option value="located">With map position</option>
+                </select>
+              </div>
               <div class="table-scroll"><table><thead><tr><th>PLAYER</th><th>TEAM / ACCESS</th><th>CALLSIGN</th><th>LOCATION</th><th>SESSION</th><th>WANTED</th></tr></thead><tbody id="playersTable"><tr><td colspan="6" class="empty-state">Waiting for the first ER:LC sync.</td></tr></tbody></table></div>
             </section>
             <aside class="erlc-aside">
@@ -308,11 +320,12 @@
               </fieldset>
               <label>Dispatch roles<select id="dispatchRoles" multiple size="7" aria-describedby="dispatchRoleHint"></select><span id="dispatchRoleHint" class="muted small">Members can access dispatch, calls, units, and player sync.</span></label>
               <label>ER:LC command roles<select id="commandRoles" multiple size="7" aria-describedby="commandRoleHint"></select><span id="commandRoleHint" class="muted small">Members can send commands to the linked private server.</span></label>
-              <div class="settings-actions"><p class="muted small">Server managers always retain access.</p><button class="button button-primary" type="submit">Save access</button></div>
+              <div class="settings-actions"><p class="muted small">Server managers always retain access.</p><button id="reloadSettings" class="button button-secondary" type="button">Reload settings</button><button class="button button-primary" type="submit" disabled>Save access</button></div>
             </form>
           </section>
           <section id="settingsReadOnly" class="section-block" hidden><p class="empty-state">Only a server manager can change CAD access roles.</p></section>
         </section>
+        </div>
       </div>
       <footer class="footer"><span>AETHER CAD</span><span id="footerServer">No server selected</span><span>OPERATIONS CONSOLE</span></footer>
     </section>

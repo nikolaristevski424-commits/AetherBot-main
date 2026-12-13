@@ -11,19 +11,22 @@ function splitRobloxPlayer(value) {
     const raw = String(value || '').slice(0, 96);
     const separator = raw.lastIndexOf(':');
     if (separator < 0) return { player: raw, robloxId: null };
-    return { player: raw.slice(0, separator), robloxId: raw.slice(separator + 1) || null };
+    const id = raw.slice(separator + 1);
+    return { player: raw.slice(0, separator), robloxId: /^\d{1,20}$/.test(id) ? id : null };
 }
 
 function buildStaffRoster(staffData = {}) {
     const roleNames = { Admins: 'Admin', Mods: 'Moderator', Helpers: 'Helper' };
-    const roster = [];
+    const roster = new Map();
     for (const [apiRole, role] of Object.entries(roleNames)) {
-        const members = staffData[apiRole] || {};
+        const members = staffData?.[apiRole] || {};
         for (const [robloxId, username] of Object.entries(members)) {
-            roster.push({ robloxId, username: String(username).slice(0, 64), role });
+            if (/^\d{1,20}$/.test(robloxId) && typeof username === 'string' && !roster.has(robloxId)) {
+                roster.set(robloxId, { robloxId, username: username.slice(0, 64), role });
+            }
         }
     }
-    return roster;
+    return [...roster.values()];
 }
 
 function coordinate(value) {
@@ -60,7 +63,7 @@ function normalizePlayer(entry, staffById) {
 }
 
 function normalizeJoinLogs(entries = []) {
-    return entries.map((entry) => {
+    return entries.filter(entry => typeof entry?.Player === 'string' && typeof entry.Join === 'boolean').map((entry) => {
         const identity = splitRobloxPlayer(entry.Player);
         const timestamp = Number(entry.Timestamp);
         return {
@@ -76,7 +79,8 @@ const label = {
     unconfigured: 'Connect an ER:LC private server with /erlc setup.',
     offline: 'The private server reports that it is offline.',
     auth: 'The private-server key was rejected. Run /erlc setup with the current key.',
-    application_required: 'PRC requires an Aether application key on the bot host.',
+    application_required: 'Check Aether’s PRC application key on the bot host.',
+    restricted: 'PRC does not allow Aether to read this private server’s roster.',
     rate_limited: 'PRC rate limited updates. Aether is waiting to retry.',
     outdated_module: 'The in-game ER:LC module is outdated. Rejoin the private server.',
     network: 'The ER:LC feed could not be reached. Showing the last available snapshot.',
@@ -114,22 +118,27 @@ async function updateGuild(guildId, actor) {
             note('offline');
             return result;
         }
-        if (!Array.isArray(response?.Players) && response?.CurrentPlayers !== 0) {
-            throw Object.assign(new Error('Missing PRC player roster.'), { kind: 'invalid_snapshot' });
-        }
-        const staff = buildStaffRoster(response.Staff);
-        const staffById = new Map(staff.map(member => [member.robloxId, member.role]));
-        const players = (Array.isArray(response.Players) ? response.Players : [])
-            .filter(player => typeof player?.Player === 'string' && player.Player.trim()).slice(0, 250)
-            .map(player => normalizePlayer(player, staffById));
-        const joinLogs = normalizeJoinLogs(Array.isArray(response.JoinLogs) ? response.JoinLogs : []);
-        const result = await saveCadPlayers(guildId, actor, players, { staff, joinLogs });
-        note('current');
-        const emergencyCalls = await ingestErlc911Calls(guildId, Array.isArray(response.EmergencyCalls) ? response.EmergencyCalls : [])
+        const emergencyCalls = await ingestErlc911Calls(guildId, Array.isArray(response?.EmergencyCalls) ? response?.EmergencyCalls : [])
             .catch(error => {
                 logger.warn('[cad] ER:LC 911 import failed for guild ' + guildId + ': ' + error.name);
                 return [];
             });
+        const rawRoster = response?.Players ?? (response?.CurrentPlayers === 0 ? [] : null);
+        if (!Array.isArray(rawRoster) || rawRoster.length > 250 ||
+            rawRoster.some(entry => typeof entry?.Player !== 'string' || !entry.Player.trim())) {
+            throw Object.assign(new Error('Invalid PRC player roster.'), { kind: 'invalid_snapshot' });
+        }
+        const staff = buildStaffRoster(response.Staff);
+        const staffById = new Map(staff.map(member => [member.robloxId, member.role]));
+        const roster = rawRoster.map(player => normalizePlayer(player, staffById));
+        const uniquePlayers = new Map(roster.map(player => [player.robloxId || player.player.toLowerCase(), player]));
+        const players = [...uniquePlayers.values()];
+        if (Number.isInteger(response.CurrentPlayers) && response.CurrentPlayers > players.length) {
+            throw Object.assign(new Error('Partial PRC player roster.'), { kind: 'invalid_snapshot' });
+        }
+        const joinLogs = normalizeJoinLogs(Array.isArray(response.JoinLogs) ? response.JoinLogs : []);
+        const result = await saveCadPlayers(guildId, actor, players, { staff, joinLogs });
+        note('current');
         return { ...result, emergencyCalls };
     } catch (error) {
         const status = Object.hasOwn(label, error.kind) ? error.kind : 'error';

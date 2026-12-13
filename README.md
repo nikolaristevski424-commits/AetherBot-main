@@ -1,5 +1,19 @@
 # Aether Bot - Ultimate Discord Bot
 
+## Aether 3.5
+
+The [command directory](https://aetherbot-hq.vercel.app/commands/) lists 76 public slash commands. The developer command is separate. Use `/help` in Discord to check the installed release.
+
+| Task | Command |
+| --- | --- |
+| Check latency or get help | `/aether ping`, `/aether support` |
+| Inspect a member or server | `/lookup user`, `/lookup server` |
+| Run a giveaway | `/giveaway create`, `/giveaway end` |
+| Manage currency, jobs, games and items | `/wallet balance`, `/earn daily`, `/risk gamble`, `/market browse` |
+| Open dispatch, calls or tracking | `/cad dashboard`, `/cad mdt my-calls`, `/cad map` |
+
+Existing prefix shortcuts and Aether's saved command restrictions are preserved. Review any custom Discord integration permissions on the new command groups after registration. Run `npm run commands:build` from the repository root after editing commands, then run `npm test` to verify directory and help coverage.
+
 **Aether** is a powerful, feature-rich Discord bot designed to enhance your server experience with comprehensive moderation tools, engaging economy systems, utility features, and much more. Built with modern Discord.js v14, with file-based storage by default (PostgreSQL supported as an opt-in upgrade) for reliable data persistence.
 
 [![Support Server](https://img.shields.io/badge/-Support%20Server-%235865F2?logo=discord&logoColor=white&style=flat-square&logoWidth=20)](#support)

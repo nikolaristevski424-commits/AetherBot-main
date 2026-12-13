@@ -151,19 +151,22 @@ test('ER:LC sync normalizes documented player, staff, location, and join data', 
         return new Response(JSON.stringify({
             Players: [{
                 Player: 'Alpha:12345',
+            }, {
+                Player: 'Alpha:12345',
                 Team: 'Sheriff',
                 Callsign: '3-Lincoln-12',
                 Permission: 'Server Moderator',
                 WantedStars: 1,
                 Location: { PostalCode: '218', StreetName: 'Park Street', BuildingNumber: '2083', LocationX: 10, LocationZ: 20 },
             }],
-            Staff: { Admins: {}, Mods: { '12345': 'Alpha' }, Helpers: {} },
-            JoinLogs: [{ Join: true, Timestamp: timestamp, Player: 'Alpha:12345' }],
+            Staff: { Admins: {}, Mods: { '12345': 'Alpha' }, Helpers: { '12345': 'Alpha' } },
+            JoinLogs: [null, { Join: true, Timestamp: timestamp, Player: 'Alpha:12345' }],
         }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
 
     try {
         const result = await syncCadGuild(guildId);
+        assert.equal(result.players.length, 1);
         assert.equal(result.players[0].player, 'Alpha');
         assert.equal(result.players[0].robloxId, '12345');
         assert.equal(result.players[0].staffRole, 'Moderator');
@@ -296,4 +299,155 @@ test('CAD map keeps offline or stale players off pins and retains usable call lo
     assert.deepEqual(buildMapMarkers({ ...state, serverOnline: false }, null, '', 'all', now).map(x => x.type), ['call']);
     assert.equal(getPlayerSnapshot({ ...state, playerSyncAt: 1 }, now).status, 'expired');
     assert.equal(projectCadPosition(null, 0), null);
+});
+
+test('simultaneous access saves reject a stale revision without overwriting roles or the dispatch channel', async () => {
+    const id = '55555555555555611';
+    const revision = cad.cadAccessRevision(await cad.getCadGuildConfig(id));
+    await cad.setCadGuildConfig(id, { dispatchChannelId: '55555555555555612' });
+    const first = cad.setCadGuildConfig(id, { dispatchRoleIds: ['55555555555555613'] }, revision);
+    const stale = cad.setCadGuildConfig(id, { dispatchRoleIds: [], experienceMode: 'discord' }, revision);
+    await first;
+    await assert.rejects(stale, { code: 'CAD_ACCESS_CONFLICT' });
+    const saved = await cad.getCadGuildConfig(id);
+    assert.deepEqual(saved.dispatchRoleIds, ['55555555555555613']);
+    assert.equal(saved.dispatchChannelId, '55555555555555612');
+    assert.equal(saved.experienceMode, 'hybrid');
+});
+
+test('ER:LC reserves its command cooldown before the request and retains it after a timeout', async t => {
+    const { ErlcClient } = await import('../src/services/erlc/erlcClient.js');
+    const client = new ErlcClient();
+    const pending = Promise.withResolvers();
+    const fetch = t.mock.method(globalThis, 'fetch', () => pending.promise);
+    const first = client.runCommand('test-concurrent-command-key', ':h Test message');
+    const failedRequest = assert.rejects(first, { kind: 'network' });
+    await assert.rejects(client.runCommand('test-concurrent-command-key', ':h Test message'), {
+        kind: 'rate_limited',
+    });
+    pending.reject(new Error('Timeout'));
+    await failedRequest;
+    await assert.rejects(client.runCommand('test-concurrent-command-key', ':h Test message'), {
+        kind: 'rate_limited',
+    });
+    assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('PRC error codes distinguish rejected commands and incomplete snapshots from an offline server', async t => {
+    const { ErlcClient } = await import('../src/services/erlc/erlcClient.js');
+    const client = new ErlcClient();
+    const responses = [
+        Response.json({ code: '3001' }, { status: 422 }),
+        Response.json({ code: '4002' }, { status: 403 }),
+        Response.json({ code: 3002 }, { status: 422 }),
+        Response.json({ code: 1001 }, { status: 422 }),
+        Response.json({ code: '2003' }, { status: 403 }),
+    ];
+    const fetch = t.mock.method(globalThis, 'fetch', async () => responses.shift());
+    await assert.rejects(client.runCommand('invalid-command-key', ':invalid'), { kind: 'invalid_command' });
+    await assert.rejects(client.runCommand('restricted-key', ':restricted'), { kind: 'restricted' });
+    await assert.rejects(client.getServer('restricted-key'), { kind: 'offline' });
+    await assert.rejects(client.getServer('uncertain-key'), { kind: 'unknown' });
+    await assert.rejects(client.getServer('bad-app-key'), { kind: 'application_required', code: 2003 });
+    await assert.rejects(client.getServer('bad-app-key'), { kind: 'application_required', code: 2003 });
+    assert.equal(fetch.mock.callCount(), 5);
+});
+
+test('website-only sign-in authorizes CAD writes solely on the public CAD origin', async t => {
+    const express = (await import('express')).default;
+    const origin = 'https://cad.example';
+    const previous = {
+        CAD_PUBLIC_URL: process.env.CAD_PUBLIC_URL, CAD_REDIRECT_URI: process.env.CAD_REDIRECT_URI,
+        AETHER_CAD_SITE_ORIGIN: process.env.AETHER_CAD_SITE_ORIGIN, AETHER_BRIDGE_PUBLIC_KEY: process.env.AETHER_BRIDGE_PUBLIC_KEY,
+    };
+    delete process.env.CAD_REDIRECT_URI;
+    Object.assign(process.env, {
+        CAD_PUBLIC_URL: origin + '/cad/', AETHER_CAD_SITE_ORIGIN: 'https://website.example', AETHER_BRIDGE_PUBLIC_KEY: 'test-key',
+    });
+    t.after(() => {
+        for (const [key, value] of Object.entries(previous)) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+        }
+    });
+    const { issueCadTicket } = await import('../src/services/cad/websiteLogin.js');
+    const { createCadRouter, cadRequestRateKey } = await import('../src/web/cadRouter.js');
+    const profile = { id: '55555555555555601', username: 'Test Dispatcher' };
+    const guildId = '55555555555555602';
+    let membership = profile;
+    const guild = {
+        id: guildId, ownerId: profile.id, members: {
+            cache: new Map([[profile.id, profile]]),
+            fetch: async options => {
+                assert.deepEqual(options, { user: profile.id, force: true });
+                return membership;
+            },
+        },
+    };
+    const app = express().use('/cad', createCadRouter({ guilds: { cache: new Map([[guildId, guild]]) } }));
+    const server = await new Promise(resolve => {
+        const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
+    });
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const base = 'http://127.0.0.1:' + server.address().port + '/cad';
+    const login = await fetch(base + '/auth/login', { redirect: 'manual' });
+    const challenge = new URL(login.headers.get('location')).searchParams.get('state');
+    const ticket = issueCadTicket(challenge, profile, [guildId]);
+    assert.ok(ticket);
+    const callback = await fetch(base + '/auth/website-callback?ticket=' + ticket, {
+        redirect: 'manual', headers: { Cookie: login.headers.get('set-cookie').split(';')[0] },
+    });
+    const cookie = callback.headers.getSetCookie()[0].split(';')[0];
+    const key = (cookie, forwarded) => cadRequestRateKey({
+        path: '/cad/api/session', ip: '127.0.0.1', headers: { cookie, 'x-forwarded-for': forwarded },
+    });
+    assert.equal(key(cookie), 'cad:' + profile.id);
+    assert.equal(key(cookie + 'invalid', '192.0.2.1'), key('', '192.0.2.2'));
+    assert.notEqual(key(cookie), key(''));
+    const post = (path, origin, body) => fetch(base + '/api/guilds/' + guildId + path, {
+        method: 'POST',
+        headers: { Cookie: cookie, ...(origin && { Origin: origin }), 'Content-Type': 'application/json' },
+        body,
+    });
+    const call = JSON.stringify({ title: 'Traffic incident', location: 'Postal 300' });
+    assert.equal((await post('/calls', 'https://website.example', call)).status, 403);
+    assert.equal((await post('/calls', null, call)).status, 403);
+    const malformed = await post('/calls', origin, '{');
+    assert.equal(malformed.status, 400);
+    assert.deepEqual(await malformed.json(), { error: 'Send a valid JSON request.' });
+    const created = await post('/calls', origin, call);
+    assert.equal(created.status, 201);
+    assert.equal((await created.json()).call.title, 'Traffic incident');
+
+    await setInDb(getErlcConfigKey(guildId), { serverKey: 'integration-test-key' });
+    const nativeFetch = globalThis.fetch;
+    const mockFetch = t.mock.method(globalThis, 'fetch', (url, options) => {
+        if (options?.headers?.['server-key'] !== 'integration-test-key') return nativeFetch(url, options);
+        return Promise.resolve(Response.json({ retry_after: 7 }, {
+            status: 429, headers: { 'Retry-After': '7' },
+        }));
+    });
+    const limited = await post('/commands', origin, JSON.stringify({ command: ':h Test message' }));
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('retry-after'), '7');
+    assert.equal((await limited.json()).code, 'rate_limited');
+    assert.equal(mockFetch.mock.calls.filter(call => call.arguments[1]?.headers?.['server-key']).length, 1);
+    membership = null;
+    assert.equal((await post('/calls', origin, call)).status, 403);
+});
+
+test('a partial roster still delivers emergency calls and preserves the previous roster', async t => {
+    const guildId = '55555555555555603';
+    await setInDb(getErlcConfigKey(guildId), { serverKey: 'cad-partial-test' });
+    await cad.saveCadPlayers(guildId, null, [{ player: 'Existing', robloxId: '3' }]);
+    const { erlcClient } = await import('../src/services/erlc/erlcClient.js');
+    t.mock.method(erlcClient, 'getServer', async () => ({
+        CurrentPlayers: 2, Players: [{ Player: 'Other:123' }],
+        EmergencyCalls: [{ Team: 'Police', Caller: 123456789, CallNumber: 400,
+            StartedAt: Math.floor(Date.now() / 1000), PositionDescriptor: 'Postal 403', Description: 'Traffic collision' }],
+    }));
+    assert.equal((await syncCadGuild(guildId)).skipped, true);
+    const state = await cad.getCadState(guildId);
+    assert.equal(state.players[0].player, 'Existing');
+    assert.equal(state.calls[0].source, 'erlc_911');
 });
