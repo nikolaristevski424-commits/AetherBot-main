@@ -23,9 +23,71 @@
   nav?.addEventListener('click', e => {
     if (e.target.closest('a')) closeMenu();
   });
+  function enablePostalViewer(source) {
+    const dialog = document.querySelector('#postalViewer');
+    const open = document.querySelector('#expandMap');
+    if (!dialog?.showModal || !open) return;
+    const viewport = dialog.querySelector('.postal-scroll');
+    const image = viewport.querySelector('img');
+    const levels = [1, 1.5, 2, 3, 4, 6];
+    let step = 0;
+    function syncButton() {
+      open.hidden = !source.naturalWidth || source.src.endsWith('liberty-dusk-small.webp');
+    }
+    source.addEventListener('load', syncButton);
+    syncButton();
+
+    function zoom(direction) {
+      const previous = levels[step];
+      const next = direction ? Math.min(levels.length - 1, Math.max(0, step + direction)) : 0;
+      const x = (viewport.scrollLeft + viewport.clientWidth / 2 - image.offsetLeft) / previous;
+      const y = (viewport.scrollTop + viewport.clientHeight / 2 - image.offsetTop) / previous;
+      step = next;
+      image.style.width = levels[step] * 100 + '%';
+      image.style.height = levels[step] * 100 + '%';
+      viewport.scrollLeft = x * levels[step] + image.offsetLeft - viewport.clientWidth / 2;
+      viewport.scrollTop = y * levels[step] + image.offsetTop - viewport.clientHeight / 2;
+      viewport.classList.toggle('zoomed', step > 0);
+      dialog.querySelector('[data-zoom="-1"]').disabled = step === 0;
+      dialog.querySelector('[data-zoom="1"]').disabled = step === levels.length - 1;
+      dialog.querySelector('#mapScale').textContent = Math.round(levels[step] * 100) + '%';
+    }
+    open.addEventListener('click', () => {
+      image.src = source.currentSrc || source.src;
+      dialog.showModal();
+      zoom(0);
+      dialog.querySelector('#closeMap').focus();
+    });
+    dialog.querySelector('#closeMap').addEventListener('click', () => dialog.close());
+    for (const btn of dialog.querySelectorAll('[data-zoom]')) {
+      btn.addEventListener('click', () => zoom(Number(btn.dataset.zoom)));
+    }
+    dialog.addEventListener('keydown', event => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (['+', '=', '-', '0'].includes(event.key)) {
+        event.preventDefault();
+        zoom(event.key === '-' ? -1 : event.key === '0' ? 0 : 1);
+      }
+    });
+    let drag;
+    viewport.addEventListener('pointerdown', event => {
+      if (!step || event.pointerType !== 'mouse' || event.button !== 0) return;
+      viewport.setPointerCapture(event.pointerId);
+      drag = {x: event.clientX + viewport.scrollLeft, y: event.clientY + viewport.scrollTop};
+    });
+    viewport.addEventListener('pointermove', event => {
+      if (!drag || !viewport.hasPointerCapture(event.pointerId)) return;
+      viewport.scrollLeft = drag.x - event.clientX;
+      viewport.scrollTop = drag.y - event.clientY;
+    });
+    viewport.addEventListener('lostpointercapture', () => { drag = null; });
+    dialog.addEventListener('close', () => { drag = null; open.focus(); });
+  }
+
   // The public page remains useful when the bot's image proxy is stopped.
   const map = document.querySelector('.front-map img');
   if (map) {
+    enablePostalViewer(map);
     let attemptedOfficial = false;
     function recoverMap() {
       if (!attemptedOfficial) {
@@ -35,7 +97,8 @@
       }
       map.removeEventListener('error', recoverMap);
       map.closest('figure').querySelector('figcaption').textContent = 'Postal map temporarily unavailable';
-      map.closest('figure').querySelector('.front-map-title span').textContent = 'Liberty County at dusk';
+      const expand = document.querySelector('#expandMap');
+      if (expand) expand.hidden = true;
       map.alt = '';
       map.src = '/assets/liberty-dusk-small.webp';
     }
