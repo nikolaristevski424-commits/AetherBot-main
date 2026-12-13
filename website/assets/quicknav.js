@@ -15,19 +15,19 @@
   {title:'Your profile',detail:'Manage your Aether community identity',href:'/profile/',icon:'◉'},
   {title:'Community presets',detail:'Share and download protection settings',href:'/community/',icon:'▤'},
   {title:'Reviews',detail:'Read or leave a community review',href:'/reviews/',icon:'✧'},
-  {title:'Documentation',detail:'Configure Discord OAuth and Wispbyte',href:'/docs/',icon:'◷'},
+  {title:'Documentation',detail:'Get started with Aether and ER:LC',href:'/docs/',icon:'◷'},
   {title:'FAQ',detail:'Common questions',href:'/faq/',icon:'?'}
  ];
  function init(){
   if(document.querySelector('#aetherQuicknav'))return;
   const trigger=document.createElement('button');trigger.type='button';
-  trigger.className='aether-quicknav-trigger';trigger.textContent='⌕  Quick jump  Ctrl/⌘ K';
+  trigger.className='aether-quicknav-trigger';trigger.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>';
   trigger.setAttribute('aria-label','Open Aether quick navigation, Control K');
   trigger.title='Quick navigation (Ctrl/Cmd + K)';
   const target=document.querySelector('.nav-actions')||document.querySelector('.comp-head');
   if(target)target.prepend(trigger);else {trigger.classList.add('aether-quicknav-floating');document.body.append(trigger)}
   const dialog=document.createElement('dialog');dialog.id='aetherQuicknav';dialog.className='aether-quicknav';dialog.setAttribute('aria-label','Aether quick navigation');
-  const label=document.createElement('label');label.className='aether-quicknav-label';label.textContent='Jump to a workspace';
+  const label=document.createElement('label');label.className='aether-quicknav-label';label.textContent='Search Aether';
   const input=document.createElement('input');input.type='search';input.placeholder='Search pages, CAD, moderation…';
   input.setAttribute('aria-label','Search Aether pages');input.autocomplete='off';
   const results=document.createElement('nav');results.className='aether-quicknav-results';results.setAttribute('aria-label','Quick navigation results');

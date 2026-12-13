@@ -3,14 +3,13 @@
 .directory .container { width: min(1140px, calc(100% - 64px)); }
 .directory [hidden] { display: none !important; }
 .directory-head {
-  padding: clamp(104px, 10vw, 142px) 0 40px;
+  padding: clamp(36px, 5vw, 72px) 0 30px;
   border-bottom: 1px solid var(--aether-edge);
-  background: radial-gradient(ellipse 80% 120% at 4% -5%, #9573ff25, transparent 80%),
-              radial-gradient(ellipse at right bottom, #538bff15, transparent 55%);
+  background: var(--aether-page);
 }
 .dir-tag { display: inline-flex; gap: 10px; font-size: 14px; font-weight: 700; color: var(--aether-accent); }
 .dir-tag:hover, .directory button:focus-visible { text-decoration: underline; }
-.directory h1 { margin: 18px 0 14px; font: 800 clamp(2.4rem, 5.7vw, 4.8rem)/1.05 var(--aether-heading); letter-spacing: -.058em; color: var(--aether-text); }
+.directory h1 { margin: 12px 0 8px; font: 800 clamp(2.4rem, 4.9vw, 4rem)/1.05 var(--aether-heading); letter-spacing: -.058em; color: var(--aether-text); }
 .directory h1 span, .directory code, .directory .text-action { color: var(--aether-accent); }
 .directory p, html[data-theme] .directory p { color: var(--aether-dim); margin: 0; line-height: 1.55; }
 .directory .dir-search, .front-finder .dir-search {
@@ -37,18 +36,22 @@
 .directory aside p, html[data-theme] .directory aside p, .directory .dir-note { margin: 22px 0 14px; padding-top: 22px; border-top: 1px solid var(--aether-edge); font-size: 14px; }
 .dir-summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 12px; font-size: 15px; }
 .dir-summary button { min-height: 44px; }
-.dir-card, .dir-empty { background: var(--aether-card); border: 1px solid var(--aether-edge); border-radius: 15px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.dir-card, .dir-empty { background: var(--aether-card); border: 1px solid var(--aether-edge); border-radius: 12px; margin-bottom: 8px; overflow-wrap: anywhere; }
 .dir-card[open], .dir-card:hover { border-color: color-mix(in srgb, var(--aether-accent) 50%, var(--aether-edge)); }
-.dir-card summary { list-style: none; display: flex; align-items: center; padding: 20px 24px; gap: 16px; border-radius: 14px; }
+.dir-card summary { list-style: none; display: flex; align-items: center; padding: 16px 20px; gap: 16px; border-radius: 14px; }
 .dir-card summary::-webkit-details-marker { display: none; }
 .dir-card summary::after { content: ''; width: 8px; height: 8px; flex-shrink: 0; margin-right: 4px; border: solid var(--aether-dim); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .dir-card[open] summary::after { transform: rotate(225deg); }
 .dir-size { margin-left: auto; color: var(--aether-dim); font-size: 13px; white-space: nowrap; }
 .dir-card code { font: 700 17px/1.5 ui-monospace, Consolas, monospace; letter-spacing: -.04em; }
+.dir-action button:disabled { cursor: wait; opacity: .6; }
 .dir-card small { font-size: 12px; margin-left: 12px; color: var(--aether-dim); }
 .directory .dir-card p, html[data-theme] .directory .dir-card p { margin-top: 4px; font-size: 14px; }
 .dir-action { padding: 17px 24px; display: flex; align-items: center; gap: 14px; justify-content: space-between; border-top: 1px solid var(--aether-edge); }
 .dir-action small { display: block; margin: 6px 0 0; }
+.directory-head .dir-version, html[data-theme] .directory .dir-version { color: var(--aether-accent); font-size: 14px; margin-top: 10px; font-weight: 600; }
+.dir-action .dir-live { color: var(--aether-accent); font-size: 14px; }
+.dir-action button[aria-label] { user-select: text; padding-inline: 10px; }
 .dir-action code { color: var(--aether-text); font-size: 15px; user-select: all; }
 .dir-action samp { color: var(--aether-dim); margin-left: 10px; font-size: 13px; line-height: 1.6; }
 .dir-action button { min-height: 44px; min-width: 78px; border: 1px solid var(--aether-edge); border-radius: 10px; background: var(--aether-page); }
@@ -65,11 +68,12 @@
   .directory-body { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 18px; }
   .directory .container { width: calc(100% - 36px); }
   .directory-body aside { position: static; }
-  .dir-filters { display: flex; gap: 4px; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+  .dir-filters { display: flex; gap: 4px; overflow-x: auto; padding: 4px; scrollbar-width: none; }
   .dir-filters button { flex-shrink: 0; padding-inline: 12px; }
   .directory aside p, .directory aside a { display: none; }
 }
 @media (max-width: 560px) {
+  .dir-action { flex-wrap: wrap; }
   .dir-card summary, .dir-action { padding: 16px; gap: 10px; }
   .dir-size, .dir-search kbd { display: none; }
   .dir-card summary::after { margin-left: auto; }

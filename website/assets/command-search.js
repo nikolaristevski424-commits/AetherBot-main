@@ -13,6 +13,7 @@
   let category = names.has(params.get('category')) ? params.get('category') : 'all';
   input.value = (params.get('q') || '').slice(0, 100);
   let entries = [];
+  const version = document.getElementById('commandVersion');
 
   function el(type, text, className) {
     const element = document.createElement(type);
@@ -20,6 +21,9 @@
     if (className) element.className = className;
     return element;
   }
+
+  const moved = entry => entry.actions.some(action => action.alias);
+  const inFilter = (entry, filter) => filter === 'moved' ? moved(entry) : filter === 'all' || entry.category === filter;
 
   function build(entry) {
     const card = el('details', '', 'dir-card');
@@ -39,30 +43,49 @@
       body.append(command);
       if (action.args.length) body.append(el('samp', action.args.join(' ')));
       if (action.description !== entry.description) body.append(el('p', action.description));
-      if (action.alias) body.append(el('small', 'Previously /' + action.alias));
+      const alias = el('small', action.alias ? 'Previously /' + action.alias : '');
+      alias.hidden = !action.alias;
+      body.append(alias);
       const button = el('button', 'Copy');
       button.type = 'button';
+      let copyPath = path;
+      if (moved(entry)) button.disabled = true;
+      let normalLabel = 'Copy';
       button.setAttribute('aria-label', 'Copy ' + path);
+      function showInstalledName() {
+        alias.classList.add('dir-live');
+        alias.hidden = false;
+        if (!action.alias) {
+          alias.textContent = 'Available with v3.5';
+          button.hidden = true;
+          return;
+        }
+        copyPath = '/' + action.alias;
+        alias.textContent = 'Use ' + copyPath + ' on the installed bot';
+        normalLabel = 'Copy ' + copyPath;
+        button.textContent = normalLabel;
+        button.setAttribute('aria-label', normalLabel);
+      }
       button.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(path);
+          await navigator.clipboard.writeText(copyPath);
           button.textContent = 'Copied';
-          copyStatus.textContent = 'Copied ' + path;
+          copyStatus.textContent = 'Copied ' + copyPath;
         } catch {
+          button.textContent = copyPath;
           const range = document.createRange();
-          range.selectNodeContents(command);
+          range.selectNodeContents(button);
           const selection = window.getSelection();
           selection.removeAllRanges();
           selection.addRange(range);
-          button.textContent = 'Selected';
           copyStatus.textContent = 'Command selected. Use your device’s copy action.';
         }
-        setTimeout(() => { button.textContent = 'Copy'; }, 1800);
+        setTimeout(() => { button.textContent = normalLabel; }, 2500);
       });
       row.append(body, button);
       card.append(row);
       const text = [action.path, action.description, action.alias, ...action.args].join(' ').toLowerCase();
-      return { row, text, action };
+      return { row, text, action, showInstalledName };
     });
     return { entry, card, size, rows };
   }
@@ -72,7 +95,7 @@
     const words = query.split(/\s+/).filter(Boolean);
     let groups = 0, actions = 0;
     for (const { card, entry, size, rows } of entries) {
-      const inCategory = category === 'all' || entry.category === category;
+      const inCategory = inFilter(entry, category);
       const exact = rows.some(({ action }) => [action.alias, action.path].includes(query));
       let matches = 0;
       for (const { row, text } of rows) {
@@ -83,7 +106,7 @@
       if (card.hidden) continue;
       groups++;
       actions += matches;
-      card.open = Boolean(query && (exact || entry.name === query || matches === 1 && groups <= 4));
+      card.open = category === 'moved' || Boolean(query && (exact || entry.name === query || matches === 1 && groups <= 4));
       size.textContent = matches === 1 ? '1 action' : matches + ' actions';
     }
     count.textContent = groups + (groups === 1 ? ' command' : ' commands') + ' · ' + actions + (actions === 1 ? ' action' : ' actions');
@@ -99,6 +122,8 @@
   }
 
   async function init() {
+    const status = fetch('/api/status/', { cache: 'no-store', signal: window.AbortSignal?.timeout?.(6000) })
+      .then(response => response.ok ? response.json() : null).catch(() => null);
     const response = await fetch('/assets/commands.json');
     if (!response.ok) throw Error('Directory unavailable');
     const data = await response.json();
@@ -106,20 +131,32 @@
     list.replaceChildren(...entries.map(item => item.card));
     filters.forEach(button => {
       const key = button.dataset.commandFilter;
-      button.append(el('span', String(entries.filter(({ entry }) => key === 'all' || key === entry.category).length)));
+      button.append(el('span', String(entries.filter(({ entry }) => inFilter(entry, key)).length)));
       button.addEventListener('click', () => { category = key; update(); });
     });
     reset.addEventListener('click', () => { input.value = ''; category = 'all'; update(); input.focus(); });
     input.addEventListener('input',update);
     document.addEventListener('keydown', event => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return;
-      if (event.key === '/' && !event.target.closest('input,textarea,select,[contenteditable]')) {
+      if (event.key === '/' && !event.target.closest?.('input,textarea,select,[contenteditable]')) {
         event.preventDefault(); input.focus();
       } else if (event.key === 'Escape' && document.activeElement === input) {
         input.value = ''; update();
       }
     });
     update();
+    const runtime = await status;
+    for (const button of list.querySelectorAll('button:disabled')) button.disabled = false;
+    if (runtime?.readiness !== 'ready' || !/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(runtime.botVersion)) return;
+    const legacy = /^3\.[0-4]\./.test(runtime.botVersion);
+    version.textContent = 'Discord is running v' + runtime.botVersion + (legacy
+      ? ' · Copy uses the names available now.'
+      : ' · Check /help for commands enabled in your server.');
+    if (legacy) {
+      for (const {rows} of entries) {
+        if (rows.some(({action}) => action.alias)) rows.forEach(item => item.showInstalledName());
+      }
+    }
   }
   init().catch(() => {
     count.textContent = 'Directory unavailable. Use /help in Discord or reload this page.';

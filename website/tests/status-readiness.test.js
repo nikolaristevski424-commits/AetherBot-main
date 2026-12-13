@@ -23,16 +23,25 @@ test('health reachable and Discord/database ready are separate checks',async()=>
   paths.push(new URL(url).pathname);
   assert.equal(options.redirect,'manual');
   if(url.endsWith('/health'))return {ok:true,status:200,json:async()=>({uptime:7543,status:'healthy'})};
-  if(url.endsWith('/ready'))return {ok:true,status:200,json:async()=>({ready:true})};
+  if(url.endsWith('/ready'))return {ok:true,status:200,json:async()=>({ready:true,version:'3.4.1'})};
   throw new Error('unexpected path');
  };
  try{
   const res=response();await handler({method:'GET'},res);
   assert.equal(res.data.bot,'reachable');
   assert.equal(res.data.readiness,'ready');
+  assert.equal(res.data.botVersion,'3.4.1');
   assert.equal(res.data.processUptimeSeconds,7543);
   assert.deepEqual(paths,['/health','/ready']);
  }finally{globalThis.fetch=original;}
+});
+
+test('status never forwards free text or other fields as a bot version', async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({ready:true,uptime:30,version:'3.5.0 secret-text',token:'sensitive'}));
+ const res=response();await handler({method:'GET'},res);
+ assert.equal(res.data.readiness,'ready');
+ assert.equal(res.data.botVersion,undefined);
+ assert.equal(res.data.token,undefined);
 });
 
 test('healthy HTTP process does not imply Discord readiness',async()=>{

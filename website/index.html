@@ -24,10 +24,9 @@
     <div class="container nav-inner">
       <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-mark.webp" alt="" width="36" height="36"></span>Aether</a>
       <nav id="siteNav" class="nav-links" aria-label="Main navigation">
-        <a href="/features/">Features</a>
-        <a href="/community/">Community</a><a href="/reviews/">Reviews</a>
-        <a href="/blog/">Blog</a><a href="/status/">Status</a>
-        <a class="nav-cad-link" href="https://aether.wispbyte.app/cad/">CAD <span aria-hidden="true">↗</span></a>
+        <a href="/features/">Features</a><a href="/commands/">Commands</a>
+        <a href="/community/">Community</a><a href="/blog/">Blog</a>
+        <a href="/status/">Status</a><a class="nav-cad-link" href="https://aether.wispbyte.app/cad/">CAD</a>
       </nav>
       <div class="nav-actions">
         <a class="btn btn-ghost btn-small" href="/dashboard/">Dashboard</a>
@@ -45,11 +44,11 @@
       </picture>
       <div class="container front-hero-inner">
         <div class="front-hero-copy">
-          <h1 id="hero-title">Your server.<br><em>Your shift.</em></h1>
-          <p>Bring Discord moderation, staff tools and Liberty County dispatch together in one place.</p>
+          <h1 id="hero-title">Run ER:LC<br><em>from Discord.</em></h1>
+          <p>Dispatch 911 calls across Liberty County, manage staff shifts and moderate your Discord server with Aether.</p>
           <div class="front-actions">
-            <a class="btn btn-primary" href="/docs/" data-invite>Add to Discord <span aria-hidden="true">↗</span></a>
-            <a class="btn btn-outline" href="https://aether.wispbyte.app/cad/">Open CAD <span aria-hidden="true">↗</span></a>
+            <a class="btn btn-primary" href="/docs/" data-invite>Add to Discord</a>
+            <a class="btn btn-outline" href="https://aether.wispbyte.app/cad/">Open CAD</a>
           </div>
         </div>
       </div>
@@ -59,7 +58,7 @@
       <div class="container">
         <div>
           <h2 id="finder-title">Find a command</h2>
-          <p>Start with a task, a slash command or its old name.</p>
+          <p><a href="/commands/?category=moved">See which commands moved in v3.5 →</a></p>
         </div>
         <div>
           <form class="dir-search" action="/commands/" role="search">
@@ -79,50 +78,72 @@
 
     <section class="container front-capabilities reveal" aria-labelledby="capabilities-title">
       <div class="front-section-heading">
-        <h2 id="capabilities-title">On duty with Aether</h2>
-        <a class="text-action" href="/features/">All features <span aria-hidden="true">↗</span></a>
+        <h2 id="capabilities-title">Server tools</h2>
+        <a class="text-action" href="/features/">All features</a>
       </div>
       <div class="front-feature-list">
-        <article class="front-feature">
-          <span class="front-feature-mark" aria-hidden="true">◇</span>
-          <h3>Protect your server</h3>
-          <p>Set up automod, flag raid patterns, and review destructive actions with audit context.</p>
-          <a class="text-action" href="/protection/">Server protection <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="front-feature">
-          <span class="front-feature-mark" aria-hidden="true">⌖</span>
-          <h3>Dispatch in Liberty County</h3>
-          <p>See your assigned calls, jump to a map pin and check officer records from the same workspace.</p>
-          <a class="text-action" href="https://aether.wispbyte.app/cad/">Open dispatch <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="front-feature">
-          <span class="front-feature-mark" aria-hidden="true">▤</span>
-          <h3>Give staff a place to work</h3>
-          <p>Manage tickets and moderation cases through the tools each Discord role can access.</p>
-          <a class="text-action" href="/dashboard/">Server dashboard <span aria-hidden="true">↗</span></a>
-        </article>
+        <a class="front-feature" href="/protection/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3.5 5v6c0 4.5 3.6 8.3 8.5 11 4.9-2.7 8.5-6.5 8.5-11V5z"/><path d="m8 12 3 3 5-6"/></svg>
+          <h3>Raid protection</h3>
+          <p>Set limits on sudden joins and flag bulk changes to roles or channels.</p>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="front-feature" href="/dashboard/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6zM14 5v2m0 4v2m0 4v2"/></svg>
+          <h3>Staff dashboard</h3>
+          <p>Review moderation cases, set permissions and choose your dispatch roles.</p>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a class="front-feature" href="/community/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5-9 5zm0 5 9 5 9-5m-18 5 9 5 9-5"/></svg>
+          <h3>Community presets</h3>
+          <p>Compare other servers’ moderation settings and share your own.</p>
+          <span aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
 
     <section class="front-dispatch" aria-labelledby="dispatch-title">
       <div class="container front-dispatch-inner">
         <figure class="front-map reveal">
-          <div class="front-map-title"><strong>Liberty County</strong><span>Postal map</span></div>
+          <div class="front-map-title">
+            <strong>Liberty County</strong>
+            <button type="button" id="expandMap" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg>
+              Full map
+            </button>
+          </div>
           <img src="/media/erlc-postal-map.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Official Liberty County fall map showing roads and postal codes">
           <figcaption>Official ER:LC map imagery</figcaption>
         </figure>
         <div class="front-dispatch-copy reveal">
-          <h2 id="dispatch-title">Find the call.<br>See who’s nearby.</h2>
-          <p>Search by player, callsign, or postal. Follow a player on the map or pull up a position snapshot in Discord with <code>/cad map</code>.</p>
-          <a class="text-action" href="https://aether.wispbyte.app/cad/">Launch Liberty County CAD <span aria-hidden="true">↗</span></a>
+          <h2 id="dispatch-title">Liberty County<br>postal map</h2>
+          <p>Look up a postal code here. To see your server’s players and open calls, sign in to CAD or run <a href="/commands/?q=cad+map"><code>/cad map</code></a> in Discord.</p>
+          <a class="text-action" href="https://aether.wispbyte.app/cad/?view=map">Open the dispatch map →</a>
         </div>
       </div>
     </section>
 
+    <dialog class="postal-viewer" id="postalViewer" aria-labelledby="postalTitle">
+      <div class="postal-toolbar">
+        <strong id="postalTitle">Liberty County postal map</strong>
+        <div>
+          <button type="button" data-zoom="-1" aria-label="Zoom out">−</button>
+          <button type="button" data-zoom="0" aria-label="Fit map">Fit</button>
+          <button type="button" data-zoom="1" aria-label="Zoom in">+</button>
+          <button type="button" id="closeMap" aria-label="Close map">Close</button>
+        </div>
+      </div>
+      <div class="postal-scroll" tabindex="0" role="region" aria-label="Scroll to explore Liberty County">
+        <img alt="Liberty County roads and postal codes" draggable="false">
+      </div>
+      <div class="postal-toolbar"><span id="mapScale" role="status">100%</span><span>Zoom in to read postal codes. Scroll or drag to move.</span></div>
+    </dialog>
+
     <section class="container front-setup reveal" aria-labelledby="setup-title">
       <div>
-        <h2 id="setup-title">Set up your server</h2>
-        <p>Invite Aether, then choose which roles can manage your community and join dispatch.</p>
+        <h2 id="setup-title">First time here?</h2>
+        <p>Invite the bot, then run <code>/configwizard</code> in your Discord server.</p>
       </div>
       <div class="front-actions">
         <a class="btn btn-primary" href="/docs/" data-invite>Add to Discord <span aria-hidden="true">↗</span></a>
