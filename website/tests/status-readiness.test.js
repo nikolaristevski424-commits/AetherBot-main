@@ -23,7 +23,7 @@ test('health reachable and Discord/database ready are separate checks',async()=>
   paths.push(new URL(url).pathname);
   assert.equal(options.redirect,'manual');
   if(url.endsWith('/health'))return {ok:true,status:200,json:async()=>({uptime:7543,status:'healthy'})};
-  if(url.endsWith('/ready'))return {ok:true,status:200,json:async()=>({ready:true,version:'3.4.1'})};
+  if(url.endsWith('/ready'))return {ok:true,status:200,json:async()=>({ready:true,version:'3.4.1',music:{connectedNodes:0,password:'private'}})};
   throw new Error('unexpected path');
  };
  try{
@@ -31,6 +31,8 @@ test('health reachable and Discord/database ready are separate checks',async()=>
   assert.equal(res.data.bot,'reachable');
   assert.equal(res.data.readiness,'ready');
   assert.equal(res.data.botVersion,'3.4.1');
+  assert.equal(res.data.music,'disconnected');
+  assert.ok(!JSON.stringify(res.data).includes('private'));
   assert.equal(res.data.processUptimeSeconds,7543);
   assert.deepEqual(paths,['/health','/ready']);
  }finally{globalThis.fetch=original;}

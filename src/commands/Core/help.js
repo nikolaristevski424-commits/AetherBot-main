@@ -11,6 +11,10 @@ import {
 } from "../../utils/components.js";
 
 
+import { findActions, usageCard } from '../../services/commandGuide.js';
+import { getGuildConfig } from '../../services/config/guildConfig.js';
+import { logger } from '../../utils/logger.js';
+
 const CATEGORY_SELECT_ID = "help-category-select";
 const ALL_COMMANDS_ID = "help-all-commands";
 const BUG_REPORT_BUTTON_ID = "help-bug-report";
@@ -68,13 +72,14 @@ export async function createInitialHelpMenu(client) {
     const botName = client?.user?.username || "Bot";
     const embed = createEmbed({
         title: botName + ' · Command guide',
-        description: 'Choose a category to see the actions you can run in Discord.',
+        description: 'Choose a category or type `/help command:` and a keyword to see how to use any command.',
         color: 'primary',
         thumbnail: client.user?.displayAvatarURL?.({ size: 128 }),
         fields: [
             { name: 'Set up a server', value: 'Start with `/configwizard`. Choose modules in `/commands dashboard`.' },
             { name: 'Dispatch a call', value: 'Open `/cad dashboard` or check current positions with `/cad map`.' },
-            { name: 'Everyday shortcuts', value: '`/wallet balance` · `/earn daily` · `/lookup user` · `/aether ping`' },
+            { name: 'Everyday shortcuts', value: '`/wallet balance` · `/earn daily` · `/lookup user` · `/ping`' },
+            { name: 'Aether+', value: 'Check this server’s access and branding with `/plus status`.' },
         ],
     });
     embed.setFooter({ text: 'Availability depends on server settings and your Discord roles.' });
@@ -112,12 +117,34 @@ export default {
     slashOnly: true,
     data: new SlashCommandBuilder()
         .setName("help")
-        .setDescription("Displays the help menu with all available commands"),
+        .setDescription('Browse commands or search for a command, option or feature')
+        .addStringOption(o => o.setName('command').setDescription('Try "play", "ban" or "cad map"').setAutocomplete(true).setMaxLength(100)),
+
+    async autocomplete(interaction, client) {
+        const config = interaction.guildId ? await getGuildConfig(client, interaction.guildId) : {};
+        const matches = findActions(client, interaction.options.getFocused(), config, interaction.memberPermissions);
+        await interaction.respond(matches.slice(0, 25).map(item => ({
+            name: ('/' + item.path + ' · ' + item.description).slice(0, 100), value: item.path,
+        })));
+    },
 
     async execute(interaction, guildConfig, client) {
         
-        const { MessageFlags } = await import('discord.js');
-        await InteractionHelper.safeDefer(interaction);
+        if (!await InteractionHelper.safeDefer(interaction)) return;
+        const query = interaction.options.getString('command')?.trim();
+        if (query) {
+            const results = findActions(client, query, guildConfig, interaction.memberPermissions);
+            const match = results[0];
+            const term = query.toLowerCase().replace(/^\//, '');
+            const exact = match && (results.length === 1 || match.path === term || match.alias === term);
+            const embed = exact ? usageCard(match) : createEmbed({
+                title: match ? 'Matching commands' : 'No matching commands',
+                description: match ? results.slice(0, 10).map(item => '**/' + item.path + '** · ' + item.description).join('\n')
+                    : 'Try another keyword or open /help. Some commands require a different role or server setting.',
+                footer: match ? 'Choose a result in /help command to see its options.' : null,
+            });
+            return InteractionHelper.safeEditReply(interaction, { embeds: [embed] });
+        }
         
         const { embeds, components } = await createInitialHelpMenu(client);
 

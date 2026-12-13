@@ -2,7 +2,8 @@ import { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType } f
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { handleInteractionError, AetherError, ErrorTypes, replyUserError } from '../../utils/errorHandler.js';
 import { successEmbed } from '../../utils/embeds.js';
-import { setProtection, setQuarantineRole } from '../../services/security/securityConfigService.js';
+import { setProtection, getSecurityConfig } from '../../services/security/securityConfigService.js';
+import { safeQuarantineRole } from '../../services/security/securityActionsService.js';
 
 function requireManageGuild(interaction) {
     if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
@@ -39,8 +40,8 @@ export default {
                 { name: 'Quarantine (needs quarantine_role set)', value: 'quarantine' },
             ))
         .addChannelOption((opt) => opt.setName('alert_channel').setDescription('Where to send alerts').addChannelTypes(ChannelType.GuildText).setRequired(false))
-        .addIntegerOption((opt) => opt.setName('threshold').setDescription('Join Spike: joins needed to trigger').setMinValue(2).setMaxValue(100).setRequired(false))
-        .addIntegerOption((opt) => opt.setName('window_seconds').setDescription('Join Spike: time window in seconds').setMinValue(5).setMaxValue(600).setRequired(false))
+        .addIntegerOption((opt) => opt.setName('threshold').setDescription('Number of distinct joins or mentions needed to trigger the rule').setMinValue(2).setMaxValue(100).setRequired(false))
+        .addIntegerOption((opt) => opt.setName('window_seconds').setDescription('Time window for join spikes or mention bursts').setMinValue(5).setMaxValue(600).setRequired(false))
         .addIntegerOption((opt) => opt.setName('min_age_hours').setDescription('New Account: minimum account age required, in hours').setMinValue(1).setMaxValue(8760).setRequired(false))
         .addRoleOption((opt) => opt.setName('quarantine_role').setDescription('Role used by the "Quarantine" action (applies to both protections)').setRequired(false)),
 
@@ -72,10 +73,21 @@ export default {
                 updates.minAgeHours = minAgeHours;
             }
 
-            const result = await setProtection(interaction.guildId, 'antiraid', protection, updates);
-            if (quarantineRole) {
-                await setQuarantineRole(interaction.guildId, quarantineRole.id);
+            const config = await getSecurityConfig(interaction.guildId);
+            const response = action || config.antiraid[protection].action;
+            const role = quarantineRole || interaction.guild.roles.cache.get(config.quarantineRoleId);
+            const bot = interaction.guild.members.me;
+            const P = PermissionFlagsBits;
+            const needed = { kick: P.KickMembers, ban: P.BanMembers, timeout: P.ModerateMembers, quarantine: P.ManageRoles }[response];
+            const invalid = message => { throw new AetherError('Invalid protection', ErrorTypes.VALIDATION, message); };
+            if (enabled && needed && !bot?.permissions.has(needed)) invalid('Aether needs permission for this action. Choose alert only or update my role.');
+            if ((quarantineRole || (enabled && response === 'quarantine')) && !safeQuarantineRole(role, interaction.guildId)) {
+                invalid('Choose an editable quarantine role below Aether with no elevated permissions.');
             }
+            if (alertChannel && !alertChannel.permissionsFor(bot)?.has([P.ViewChannel, P.SendMessages])) {
+                invalid('Aether needs View Channel and Send Messages in the alerts channel.');
+            }
+            const result = await setProtection(interaction.guildId, 'antiraid', protection, updates, quarantineRole?.id);
 
             await InteractionHelper.safeReply(interaction, {
                 embeds: [successEmbed('Anti-Raid Updated', [

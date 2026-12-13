@@ -1,5 +1,5 @@
-import { MessageFlags } from 'discord.js';
-import { successEmbed } from '../../utils/embeds.js';
+import { MessageFlags, PermissionFlagsBits as P } from 'discord.js';
+import { successEmbed, createEmbed } from '../../utils/embeds.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import { AetherError, ErrorTypes } from '../../utils/errorHandler.js';
 import { getGuildMusicData, clearUpdateInterval } from './playerStore.js';
@@ -14,6 +14,50 @@ import { refreshPlayerMessage } from './playerHandler.js';
 import { getBaseStation } from '../cad/baseStationService.js';
 
 const YOUTUBE_URL_PATTERN = /(?:youtube\.com|youtu\.be)/i;
+
+export function voiceCheck(client, interaction) {
+    const channel = interaction.member?.voice?.channel;
+    const bot = interaction.guild?.members.me;
+    const player = getPlayer(client, interaction.guild.id);
+    const failed = reason => ({ ok: false, reason });
+    if (getBaseStation(interaction.guild.id)?.connected) return failed('CAD dispatch is using voice. End its session before starting music.');
+    if (!channel) return failed('Join a voice channel first.');
+    if (player && !canControlMusic(interaction.member, player)) return failed(VOICE_CHANNEL_DENIAL);
+    if (!bot || !channel.permissionsFor(bot)?.has([P.ViewChannel, P.Connect, P.Speak])) {
+        return failed('Allow Aether to View Channel, Connect and Speak in your voice channel.');
+    }
+    if (channel.full && bot.voice?.channelId !== channel.id && !channel.permissionsFor(bot).has(P.MoveMembers)) {
+        return failed('Your voice channel is full. Free a spot for Aether.');
+    }
+    return { ok: true, reason: 'Voice channel permissions look good.' };
+}
+
+export function musicStatus(client, interaction) {
+    const online = client.riffy?.leastUsedNodes?.length > 0;
+    const voice = voiceCheck(client, interaction);
+    const connection = online ? 'Connected' : client.riffy ? 'Reconnecting' : 'No node configured';
+    return createEmbed({ title: 'Music check', description: online && voice.ok
+        ? 'Try /play with an artist and song title.' : 'Playback needs attention.',
+        fields: [{ name: 'Lavalink', value: connection }, { name: 'Your channel', value: voice.reason }] });
+}
+
+function requirePlayable(client, interaction) {
+    const check = voiceCheck(client, interaction);
+    if (!check.ok) throw new AetherError('Voice check failed', ErrorTypes.PERMISSION, check.reason);
+}
+
+export async function resolveTracks(riffy, query, requester) {
+    const primary = riffy.defaultSearchPlatform || 'ytmsearch';
+    const sources = /^https?:\/\//i.test(query) || primary === 'scsearch' ? [primary] : [primary, 'scsearch'];
+    let result;
+    for (const source of sources) {
+        try {
+            result = await riffy.resolve({ query, source, requester });
+            if (result?.tracks?.length) return result;
+        } catch { result = { loadType: 'error', tracks: [] }; }
+    }
+    return result || { loadType: 'empty', tracks: [] };
+}
 
 export function getPlayer(client, guildId) {
     return client.riffy?.players?.get(guildId) || null;
@@ -54,7 +98,7 @@ export function assertCanControl(member, player) {
 
 export async function ensurePlayer(client, interaction) {
     assertRiffyAvailable(client);
-    assertInVoice(interaction.member);
+    requirePlayable(client, interaction);
 
     const guildId = interaction.guild.id;
     if (getBaseStation(guildId)?.connected) {
@@ -90,38 +134,8 @@ function isDuplicateTrack(player, track) {
 }
 
 export async function joinVoiceChannel(client, interaction) {
-    assertRiffyAvailable(client);
-    assertInVoice(interaction.member);
-
-    const guildId = interaction.guild.id;
-    if (getBaseStation(guildId)?.connected) {
-        throw new AetherError('Base Dispatch already connected to voice', ErrorTypes.VALIDATION,
-            'Base Dispatch is using voice in this Discord server. Run `/cad base leave` before starting music.');
-    }
-    const guildData = getGuildMusicData(guildId);
+    await ensurePlayer(client, interaction);
     const channel = interaction.member.voice.channel;
-    let player = getPlayer(client, guildId);
-
-    if (player && player.voiceChannel !== channel.id) {
-        try {
-            player.destroy();
-        } catch {
-            // player may already be gone
-        }
-        player = null;
-    }
-
-    if (!player) {
-        player = client.riffy.createConnection({
-            guildId,
-            voiceChannel: channel.id,
-            textChannel: interaction.channel.id,
-            deaf: true,
-        });
-        guildData.playerChannelId = interaction.channel.id;
-    }
-
-    player.setVolume(guildData.volume);
 
     return successEmbed(
         'Joined Voice Channel',
@@ -130,6 +144,10 @@ export async function joinVoiceChannel(client, interaction) {
 }
 
 export async function playQuery(client, interaction, query) {
+    query = String(query || '').trim();
+    if (!query || query.length > 500 || (/^[a-z]+:\/\//i.test(query) && !/^https:\/\//i.test(query))) {
+        throw new AetherError('Invalid music query', ErrorTypes.USER_INPUT, 'Enter a song title or an HTTPS SoundCloud or Bandcamp link.');
+    }
     if (YOUTUBE_URL_PATTERN.test(query)) {
         throw new AetherError(
             'YouTube URL blocked',
@@ -139,18 +157,17 @@ export async function playQuery(client, interaction, query) {
     }
 
     if (/^https?:\/\//i.test(query)) {
+        if (!URL.canParse(query)) throw new AetherError('Invalid URL', ErrorTypes.USER_INPUT, 'Check the song link.');
         const url = new URL(query);
         const supported = url.hostname === 'soundcloud.com' || url.hostname.endsWith('.soundcloud.com') || url.hostname.endsWith('.bandcamp.com');
         if (!supported || url.protocol !== 'https:' || url.username || url.password || url.port) {
             throw new AetherError('Unsupported music link', ErrorTypes.USER_INPUT, 'Use a song title or a SoundCloud or Bandcamp link.');
         }
+        query = url.href;
     }
     assertRiffyAvailable(client);
-    assertInVoice(interaction.member);
-    const result = await client.riffy.resolve({
-        query,
-        requester: interaction.user,
-    });
+    requirePlayable(client, interaction);
+    const result = await resolveTracks(client.riffy, query, interaction.user);
 
     const { loadType, tracks, playlistInfo } = result;
     if (!tracks?.length && (loadType === 'error' || loadType === 'LOAD_FAILED')) {
@@ -178,7 +195,7 @@ export async function playQuery(client, interaction, query) {
         }
 
         if (!player.playing && !player.paused) {
-            player.play();
+            await player.play();
         }
 
         return {
@@ -215,7 +232,7 @@ export async function playQuery(client, interaction, query) {
         const queuePosition = player.queue.length;
 
         if (willPlayNow) {
-            player.play();
+            await player.play();
         }
 
         return {

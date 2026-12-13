@@ -1,7 +1,7 @@
+import { publicActions } from '../src/services/commandGuide.js';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { previousCommand } from '../src/config/commands/commandGroups.js';
 import { loadCommands } from '../src/handlers/loaders/commandLoader.js';
 
 const categories = {
@@ -21,18 +21,8 @@ export function directory(commands) {
         const category = Object.keys(categories).find(key => categories[key].includes(command.category));
         if (!category) throw Error('Uncategorized module ' + command.category);
         const commandData = command.data.toJSON();
-        const actions = [];
-        function visit(node, path) {
-            const children = node.options?.filter(option => option.type <= 2);
-            if (children?.length) {
-                for (const child of children) visit(child, path + ' ' + child.name);
-                return;
-            }
-            const alias = previousCommand(path);
-            const args = (node.options || []).map(o => o.required ? '<' + o.name + '>' : '[' + o.name + ']');
-            actions.push({ path, description: node.description, args, alias: alias === 'slut' ? undefined : alias });
-        }
-        visit(commandData, commandData.name);
+        const actions = publicActions(command).map(({ path, description, args, alias, params }) =>
+            ({ path, description, args, alias, ...(params.length ? { params } : {}) }));
         result.push({ name: commandData.name, category, description: commandData.description, actions });
     }
     const popular = ['cad', 'erlc', 'aether', 'help', 'play', 'wallet', 'giveaway', 'commands'];

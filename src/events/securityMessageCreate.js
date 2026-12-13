@@ -4,6 +4,14 @@ import { recordMentionAndCheck } from '../services/security/actionTracker.js';
 import { applyRaidAction, recordAndAlert } from '../services/security/securityActionsService.js';
 import { logger } from '../utils/logger.js';
 
+const priority = ['alert', 'timeout', 'quarantine', 'kick', 'ban'];
+export function mentionResponse(spike, burst, rules) {
+    if (!spike && !burst) return null;
+    const useSpam = spike && (!burst || priority.indexOf(rules.mentionSpam.action) >= priority.indexOf(rules.mentionBurst.action));
+    const rule = useSpam ? rules.mentionSpam : rules.mentionBurst;
+    return { rule, category: useSpam ? 'Mention Spam' : 'Mention Burst', remove: rule.action !== 'alert' };
+}
+
 export default {
     name: Events.MessageCreate,
     async execute(message) {
@@ -24,17 +32,16 @@ export default {
                 message.guild.id, member.id, mentionBurst.windowSeconds, mentionBurst.threshold, message.id, mentionCount,
             ) : null;
             const spike = mentionSpam.enabled && mentionCount >= mentionSpam.threshold;
-            if (!spike && !burst?.breached) return;
-
-            const rule = spike ? mentionSpam : mentionBurst;
-            const category = spike ? 'Mention Spam' : 'Mention Burst';
-            if ((spike || rule.action !== 'alert') && message.deletable) {
+            const decision = mentionResponse(spike, burst?.breached, config.antiraid);
+            if (!decision || burst?.ignored) return;
+            const { rule, category, remove } = decision;
+            if (remove && message.deletable) {
                 await message.delete().catch(() => {});
             }
 
             const result = await applyRaidAction(member, rule.action, `Anti-raid: ${category}`, config.quarantineRoleId);
             await recordAndAlert(message.guild, {
-                category, targetId: member.id, count: spike ? mentionCount : burst.count, threshold: rule.threshold,
+                category, targetId: member.id, count: rule === mentionSpam ? mentionCount : burst.count, threshold: rule.threshold,
                 actionResult: result, alertChannelId: rule.alertChannelId,
             });
         } catch (error) {

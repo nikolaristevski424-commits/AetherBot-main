@@ -1,7 +1,7 @@
 (() => {
     const el = id => document.getElementById(id);
     const componentTitles = { website: 'Website', discord: 'Discord connectivity', storage: 'Persistent storage' };
-    const states = ['webState', 'botState', 'readyState', 'cadState', 'authState'];
+    const states = ['webState', 'botState', 'readyState', 'cadState', 'authState', 'musicState'];
     const dateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
     function set(id, label, kind) {
@@ -29,6 +29,8 @@
             set('webState', web ? 'Responding' : 'Unknown', web ? 'good' : 'wait');
             set('botState', bot ? 'HTTPS responding' : 'Unverified', bot ? 'good' : 'wait');
             set('readyState', ready ? 'Ready' : 'Readiness unverified', ready ? 'good' : 'wait');
+            set('musicState', state.music === 'connected' ? 'Node connected' : state.music === 'disconnected' ? 'No node connected' : 'Unverified',
+                state.music === 'connected' ? 'good' : 'wait');
             set('cadState', bridge ? 'Connection verified' : 'Unverified', bridge ? 'good' : 'wait');
             set('authState', auth ? 'Configured' : 'Not configured', auth ? 'good' : 'wait');
             const seconds = state.processUptimeSeconds;

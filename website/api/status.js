@@ -28,12 +28,14 @@ export default async function handler(req, res) {
     }catch{
       return authResponse(res,200,{...base,bot:'unreachable',readiness:'unknown',note:'The hosting endpoint responded without a valid Aether health report.'});
     }
-    let ready='unknown', botVersion;
+    let ready='unknown', botVersion, music='unknown';
     try {
       const response=await fetch(origin+'/ready',{signal:abort.signal,cache:'no-store',redirect:'manual'});
       if(response.ok){
         const body=await response.json().catch(()=>null);
         ready=body?.ready===true?'ready':'unknown';
+        const nodes=body?.music?.connectedNodes;
+        if (ready==='ready' && Number.isSafeInteger(nodes) && nodes>=0) music=nodes ? 'connected' : 'disconnected';
         if (ready==='ready' && typeof body.version==='string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(body.version)) {
           botVersion=body.version;
         }
@@ -47,7 +49,7 @@ export default async function handler(req, res) {
         bridgeVerified=probe.ok&&(await probe.json()).verified===true;
       }catch{bridgeVerified=false;}
     }
-    return authResponse(res,200,{...base,bridgeVerified,botVersion,bot:'reachable',readiness:ready,processUptimeSeconds:uptime,
+    return authResponse(res,200,{...base,bridgeVerified,botVersion,music,bot:'reachable',readiness:ready,processUptimeSeconds:uptime,
       note:ready==='ready'?'HTTPS and Discord/database readiness checks passed. No historical uptime tracked.':
         ready==='not_ready'?'HTTP server responds, but Discord or database is not ready.':
         'HTTPS responds, but Discord/database readiness could not be confirmed.'});

@@ -2,6 +2,7 @@ import { SlashCommandBuilder } from 'discord.js';
 import { InteractionHelper } from '../../utils/interactionHelper.js';
 import {
     skipTrack,
+    musicStatus,
     stopPlayback,
     pausePlayback,
     resumePlayback,
@@ -23,6 +24,7 @@ export default {
     data: new SlashCommandBuilder()
         .setName('music')
         .setDescription('Manage playback, queue, and voice session settings')
+        .addSubcommand(s => s.setName('status').setDescription('Check the music connection and your voice channel permissions'))
         .addSubcommand((sub) =>
             sub.setName('pause').setDescription('Pause playback'),
         )
@@ -109,6 +111,8 @@ export default {
         const subcommand = interaction.options.getSubcommand();
 
         switch (subcommand) {
+            case 'status':
+                return replyMusicSuccess(interaction, musicStatus(client, interaction));
             case 'pause': {
                 const embed = await pausePlayback(client, interaction);
                 await replyMusicSuccess(interaction, embed);

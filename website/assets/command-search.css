@@ -103,3 +103,16 @@
   .front-finder .dir-search button:hover { transform: translateX(2px); }
   .front-finder nav a:hover { transform: translateY(-2px); }
 }
+
+.dir-params { display:grid; grid-template-columns:minmax(88px,30%) minmax(0,1fr); margin:16px 0 0; gap:0; }
+.dir-params dt,.dir-params dd { padding:10px 0; margin:0; border-top:1px solid var(--aether-edge); font-size:14px; line-height:1.55; color:var(--aether-text); }
+.dir-params dt { font:600 14px/1.6 ui-monospace,monospace; padding-right:10px; }
+.dir-params span { display:block; color:var(--aether-dim); font:500 12px/1.55 var(--aether-heading); margin-top:3px; }
+.dir-params span.required { color:var(--aether-accent); font-weight:700; }
+.dir-action > div { min-width:0; flex:1; }
+.dir-action button { align-self:start; }
+@media (max-width:540px) {
+  .dir-action:has(.dir-params) { display:flex; flex-wrap:wrap; }
+  .dir-action:has(.dir-params) > div { flex:1 0 100%; }
+  .dir-action[hidden] { display:none; }
+}
