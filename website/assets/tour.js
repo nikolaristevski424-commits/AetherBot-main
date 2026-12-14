@@ -8,9 +8,41 @@
   const tabs = tour.querySelector('.tour-tabs');
   const panels = [...tour.querySelectorAll('.tour-panel')];
   const player = tour.querySelector('.tour-play');
-  const duration = 7500;
+  const duration = 9000;
   let active = 0, elapsed = 0, previous = 0, rotation = 0;
   let visible = false, stopped = false, hovering = false;
+
+  const chat = layout.querySelector('.tour-chat');
+  const command = chat.querySelector('.tour-invoke code');
+  const typed = chat.querySelector('.tour-input');
+  const suggestion = chat.querySelector('.tour-suggest b');
+  const description = chat.querySelector('.tour-suggest span');
+  const meter = chat.querySelector('#song .tour-meter i');
+  const elapsedText = chat.querySelector('#tourElapsed');
+  // Reuse one clock for typing, the response and automatic tab changes. A
+  // manually chosen tab still plays its own introduction, then stays put.
+  let introducing = false, sample = false;
+  function renderScene() {
+    const entry = panels[active].dataset;
+    const typing = introducing && elapsed < 980;
+    const waiting = introducing && elapsed >= 980 && elapsed < 1520;
+    chat.classList.toggle('is-typing', typing);
+    chat.classList.toggle('is-waiting', waiting);
+    if (typing) {
+      const fragment = entry.command.slice(0, 1 + Math.floor(elapsed / 780 * entry.command.length));
+      if (typed.textContent !== fragment) typed.textContent = fragment;
+    }
+    if (panels[active].id === 'song') {
+      const position = 76 + Math.max(0, elapsed - 1520) / 1000;
+      const time = '1:' + (Math.floor(position) - 60);
+      if (elapsedText.textContent !== time) elapsedText.textContent = time;
+      meter.style.width = (position / 208 * 100).toFixed(2) + '%';
+    }
+  }
+  function finishIntro() {
+    introducing = false;
+    renderScene();
+  }
 
   // Links to the command guide remain usable without JavaScript.
   const buttons = [...tabs.querySelectorAll('a')].map((link, index) => {
@@ -35,12 +67,18 @@
   function select(index, manual = false) {
     active = (index + panels.length) % panels.length;
     elapsed = previous = 0;
+    const entry = panels[active].dataset;
+    suggestion.textContent = command.textContent = entry.command;
+    description.textContent = entry.description;
+    introducing = !motion.matches && 'IntersectionObserver' in window;
+    renderScene();
     buttons.forEach((button, i) => {
       button.setAttribute('aria-selected', String(i === active));
       button.tabIndex = i === active ? 0 : -1;
       panels[i].hidden = i !== active;
     });
     tour.style.setProperty('--reading', '0');
+    sample = manual && introducing && panels[active].id === 'song';
     if (manual) {
       stopped = true;
       buttons[active].focus({ preventScroll: true });
@@ -57,31 +95,41 @@
   function advance(now) {
     elapsed += previous ? Math.min(now - previous, 100) : 0;
     previous = now;
+    if (elapsed >= 1520 && introducing) finishIntro();
     if (elapsed >= duration) select(active + 1);
+    if (sample && elapsed >= 6200) {
+      sample = false;
+      tour.classList.remove('is-sampling');
+    }
+    if (introducing || panels[active].id === 'song') renderScene();
+    if (!introducing && !sample && !tour.classList.contains('is-playing')) return;
     tour.style.setProperty('--reading', (elapsed / duration).toFixed(4));
     rotation = requestAnimationFrame(advance);
   }
   function schedule() {
     cancelAnimationFrame(rotation);
-    const play = visible && !motion.matches && !document.hidden && !stopped && !hovering && !layout.contains(document.activeElement);
+    if (motion.matches) { sample = false; finishIntro(); }
+    const canMove = visible && !motion.matches && !document.hidden;
+    const play = canMove && !stopped && !hovering && !layout.contains(document.activeElement);
     player.hidden = motion.matches || !('IntersectionObserver' in window);
     player.textContent = stopped ? 'Play previews' : 'Pause previews';
     tour.classList.toggle('is-playing', play);
+    tour.classList.toggle('is-sampling', sample && canMove);
     previous = 0;
-    if (play) rotation = requestAnimationFrame(advance);
+    if (play || (canMove && (introducing || sample))) rotation = requestAnimationFrame(advance);
   }
   select(0);
-  player.addEventListener('click', () => { stopped = !stopped; schedule(); });
-  layout.addEventListener('focusin', schedule);
+  player.addEventListener('click', () => { stopped = !stopped; sample = false; if (stopped) finishIntro(); schedule(); });
+  layout.addEventListener('focusin', e => { if (e.target.closest('.tour-panel')) finishIntro(); schedule(); });
   layout.addEventListener('focusout', () => queueMicrotask(schedule));
   layout.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hovering = true; schedule(); } });
   layout.addEventListener('pointerleave', () => { hovering = false; schedule(); });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= .38;
+      visible = entry.isIntersecting;
       if (visible) layout.classList.add('in-view');
       schedule();
-    }, { threshold: [.38] }).observe(layout);
+    }, { threshold: 0 }).observe(chat);
   }
   document.addEventListener('visibilitychange', schedule);
   motion.addEventListener('change', schedule);

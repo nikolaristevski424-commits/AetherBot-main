@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/assets/command-search.css">
   <link rel="stylesheet" href="/assets/tour.css">
   <script defer src="/assets/tour.js"></script>
+  <script defer src="/assets/patrol.js"></script>
 </head>
 <body class="front-page">
   <a class="skip" href="#main">Skip to content</a>
@@ -80,46 +81,54 @@
         <div class="tour-stage">
           <div class="tour-chat">
             <div class="tour-channel"><b><span aria-hidden="true">#</span> bot-commands</b><span>Example server</span></div>
-            <div class="tour-panel" id="calls">
-              <code>/cad calls</code>
-              <div class="tour-reply">
-                <strong>Open calls</strong>
-                <div class="tour-item"><span class="tour-dot amber"></span><div><b>Traffic collision</b><small>River City · Main Street</small></div><em>En route</em></div>
-                <div class="tour-item"><span class="tour-dot"></span><div><b>Road closure</b><small>Springfield · North entrance</small></div><em>On scene</em></div>
-              </div>
-              <a href="/commands/?q=cad+calls">View dispatch commands <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="tour-panel" id="roster" hidden>
-              <code>/erlc players</code>
-              <div class="tour-reply">
-                <strong>Liberty County</strong>
-                <div class="tour-meter-label"><b>Players online</b><span>26 / 40</span></div>
-                <div class="tour-meter"><i></i></div>
-                <div class="tour-roster"><span>Police <b>7</b></span><span>Fire &amp; EMS <b>4</b></span><span>Civilians <b>15</b></span></div>
-              </div>
-              <a href="/commands/?q=erlc+players">View player commands <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="tour-panel" id="shield" hidden>
-              <code>/security-status</code>
-              <div class="tour-reply">
-                <strong>Anti-raid settings</strong>
-                <div class="tour-item"><span class="tour-dot"></span><div><b>Join spike</b><small>10 accounts in 30 seconds</small></div><em>Alert staff</em></div>
-                <div class="tour-item"><span class="tour-dot"></span><div><b>Mention spam</b><small>5 mentions in one message</small></div><em>Timeout</em></div>
-              </div>
-              <a href="/protection/">Explore protection <span aria-hidden="true">→</span></a>
-            </div>
-            <div class="tour-panel" id="song" hidden>
-              <code>/nowplaying</code>
-              <div class="tour-reply">
-                <strong>Now playing</strong>
-                <div class="tour-track">
-                  <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                  <div><b>Spring · The Four Seasons</b><small>Antonio Vivaldi</small></div>
+            <div class="tour-welcome" aria-hidden="true"><i>#</i>Welcome to #bot-commands!<small>Try a slash command with Aether.</small></div>
+            <div class="tour-post">
+              <div class="tour-invoke"><span class="tour-user" aria-hidden="true">S</span><b>Sam</b> used <code>/cad calls</code></div>
+              <div class="tour-author"><img src="/assets/aether-mark.webp" alt="" width="40" height="40"><b>Aether</b><span class="tour-app">APP</span><small>Today at 7:16 PM</small></div>
+              <div class="tour-wait" aria-hidden="true"><i></i><i></i><i></i> Aether is thinking…</div>
+              <div class="tour-panel" id="calls" data-command="/cad calls" data-description="List active dispatch and 911 calls">
+                <div class="tour-reply">
+                  <strong>Aether Dispatch · 2 active calls</strong>
+                  <div class="tour-item"><span class="tour-dot urgent"></span><div><b>Traffic collision</b><small>Freedom Avenue · ER:LC 911</small></div><em>Open</em></div>
+                  <div class="tour-item"><span class="tour-dot"></span><div><b>Road closure</b><small>Springfield · Highway 2</small></div><em>Assigned</em></div>
                 </div>
-                <div class="tour-meter"><i></i></div>
-                <div class="tour-meter-label"><small>1:16</small><small>3:28</small></div>
+                <a href="/commands/?q=cad+calls">View dispatch commands <span aria-hidden="true">→</span></a>
               </div>
-              <a href="/commands/?category=music">View music commands <span aria-hidden="true">→</span></a>
+              <div class="tour-panel" id="roster" data-command="/erlc players" data-description="List players currently in the server" hidden>
+                <div class="tour-reply">
+                  <strong>Players — Liberty County (3/40)</strong>
+                  <div class="tour-member"><b>Jordan</b> <kbd>1-L-14</kbd><span>Police</span></div>
+                  <div class="tour-member"><b>Skyler</b> <kbd>M-02</kbd><span>Fire &amp; EMS</span></div>
+                  <div class="tour-member"><b>Rowan</b><span>Civilian</span></div>
+                </div>
+                <a href="/commands/?q=erlc+players">View player commands <span aria-hidden="true">→</span></a>
+              </div>
+              <div class="tour-panel" id="shield" data-command="/security-status" data-description="Check anti-raid and anti-nuke settings" hidden>
+                <div class="tour-reply">
+                  <strong>Security Status</strong>
+                  <div class="tour-item"><span class="tour-check">✓</span><div><b>Anti-Raid</b><small>Join spike · 10 joins in 30s</small></div><em>Alert</em></div>
+                  <div class="tour-item"><span class="tour-check">✓</span><div><b>Anti-Nuke</b><small>3 channel deletions in 10s</small></div><em>Strip roles</em></div>
+                </div>
+                <a href="/protection/">Explore protection <span aria-hidden="true">→</span></a>
+              </div>
+              <div class="tour-panel" id="song" data-command="/nowplaying" data-description="Show the currently playing track" hidden>
+                <div class="tour-reply">
+                  <strong>Now Playing</strong>
+                  <div class="tour-track">
+                    <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <div><b>Spring · The Four Seasons</b><small>Antonio Vivaldi · Requested by Sam</small></div>
+                  </div>
+                  <div class="tour-meter"><i></i></div>
+                  <div class="tour-meter-label"><small id="tourElapsed">1:16</small><small>3:28</small></div>
+                </div>
+                <a href="/commands/?category=music">View music commands <span aria-hidden="true">→</span></a>
+              </div>
+            </div>
+            <div class="tour-composer" aria-hidden="true">
+              <span class="tour-add">+</span><span class="tour-placeholder">Message #bot-commands</span>
+              <span class="tour-input"></span>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 3 22 12 3 21l1.5-7.7L15 12 4.5 10.7Z"/></svg>
+              <div class="tour-suggest"><small>Aether commands</small><b></b><span></span></div>
             </div>
           </div>
         </div>
@@ -175,7 +184,7 @@
       </div>
     </section>
 
-    <section class="front-dispatch" aria-labelledby="dispatch-title">
+    <section id="map" class="front-dispatch" aria-labelledby="dispatch-title">
       <div class="container front-dispatch-inner">
         <figure class="front-map reveal">
           <div class="front-map-title">
@@ -185,12 +194,22 @@
               Full map
             </button>
           </div>
-          <img src="/media/erlc-postal-map.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Official Liberty County fall map showing roads and postal codes">
-          <figcaption>Official ER:LC map imagery</figcaption>
+          <div class="patrol-crop">
+            <div class="patrol-surface">
+              <img src="/media/erlc-postal-map.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Official Liberty County fall map showing roads and postal codes">
+            </div>
+          </div>
+          <figcaption><span>Official ER:LC map imagery</span><button class="patrol-toggle" type="button" hidden>Pause demo</button></figcaption>
         </figure>
         <div class="front-dispatch-copy reveal">
-          <h2 id="dispatch-title">Liberty County<br>postal map</h2>
-          <p>Look up a postal code here. To see your server’s players and open calls, sign in to CAD or run <a href="/commands/?q=cad+map"><code>/cad map</code></a> in Discord.</p>
+          <span class="tour-caption">Dispatch demo</span>
+          <h2 id="dispatch-title">On patrol in<br>Liberty County.</h2>
+          <p class="patrol-intro"><span class="patrol-instructions" hidden>Select a simulated player to highlight their route. </span>For your server’s positions, open CAD or run <a href="/commands/?q=cad+map"><code>/cad map</code></a> in Discord.</p>
+          <div class="patrol-roster" role="group" aria-label="Highlight a simulated player" hidden>
+            <button type="button" aria-pressed="true"><b>Jordan</b><span>Police · 1-L-14</span></button>
+            <button type="button" aria-pressed="false"><b>Skyler</b><span>Fire &amp; EMS · M-02</span></button>
+            <button type="button" aria-pressed="false"><b>Rowan</b><span>Civilian</span></button>
+          </div>
           <a class="text-action" href="https://aether.wispbyte.app/cad/?view=map">Open the dispatch map →</a>
         </div>
       </div>
@@ -207,9 +226,9 @@
         </div>
       </div>
       <div class="postal-scroll" tabindex="0" role="region" aria-label="Scroll to explore Liberty County">
-        <img alt="Liberty County roads and postal codes" draggable="false">
+        <div class="postal-sheet"><img alt="Liberty County roads and postal codes" draggable="false"></div>
       </div>
-      <div class="postal-toolbar"><span id="mapScale" role="status">100%</span><span>Zoom in to read postal codes. Scroll or drag to move.</span></div>
+      <div class="postal-toolbar"><span id="mapScale" role="status">100%</span><span>Zoom or drag to explore.</span><button id="mapPins" type="button" aria-pressed="true" hidden>Demo players</button><button class="patrol-toggle" hidden type="button">Pause demo</button></div>
     </dialog>
 
     <section class="container plus-strip reveal" aria-labelledby="plus-title">
