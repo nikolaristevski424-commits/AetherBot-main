@@ -77,6 +77,7 @@
             if (tone === 'good') allPassing++;
             const info = label + ' · ' + (inspected ? counts.passed + ' passed, ' + counts.failed + ' failed' : 'No samples');
             const bar = element('span', 'observation-bar');
+            bar.style.setProperty('--day-index', String(bars.childElementCount));
             bar.dataset.tone = tone;
             bar.title = info;
             bars.append(bar);

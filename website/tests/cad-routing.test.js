@@ -29,8 +29,10 @@ test('accessible sign-in page distinguishes the two Discord OAuth sessions',()=>
 });
 test('logo and animation use contained artwork and reduced-motion protection',()=>{
  const mark=file('assets/aether-ui.css');
- assert.match(mark,/body \.brand-icon > img[^{]+\{[^}]*width: 22px;[^}]*object-fit: contain;/);
- assert.match(mark,/body \.login-aside \.auth-brand-art > img \{ width: 78%/);
+ assert.match(mark,/body \.brand-icon > img[^{]+\{[^}]*object-fit: contain;[^}]*clip-path: none;/);
+ for(const page of ['index.html','login/index.html','dashboard/index.html','owner/index.html','companion/index.html']){
+   assert.match(file(page),/class="brand-icon"><img src="\/assets\/aether-logo\.webp" alt="Aether Discord Bot"/,page);
+ }
  const css=file('assets/refined.css');
  assert.match(css,/\.brand-icon img\{/);
  assert.match(css,/object-fit:contain/);
