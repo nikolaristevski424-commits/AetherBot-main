@@ -17,12 +17,14 @@
   <script defer src="/assets/theme.js"></script>
   <script defer src="/assets/quicknav.js"></script>
   <link rel="stylesheet" href="/assets/command-search.css">
+  <link rel="stylesheet" href="/assets/tour.css">
+  <script defer src="/assets/tour.js"></script>
 </head>
 <body class="front-page">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="siteHeader">
     <div class="container nav-inner">
-      <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-mark.webp" alt="" width="22" height="18"></span>Aether</a>
+      <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
       <nav id="siteNav" class="nav-links" aria-label="Main navigation">
         <a href="/features/">Features</a><a href="/commands/">Commands</a>
         <a href="/community/">Community</a><a href="/blog/">Blog</a>
@@ -42,13 +44,83 @@
         <source media="(max-width: 660px)" srcset="/assets/liberty-dusk-small.webp">
         <img src="/assets/liberty-dusk.webp" alt="" width="1400" height="933" fetchpriority="high">
       </picture>
+      <div class="sky-light" aria-hidden="true"></div>
+      <canvas class="night-sky" aria-hidden="true"></canvas>
       <div class="container front-hero-inner">
         <div class="front-hero-copy">
-          <h1 id="hero-title">Run ER:LC<br><em>from Discord.</em></h1>
+          <h1 id="hero-title"><span><span>Run ER:LC</span></span> <em><span>from Discord.</span></em></h1>
           <p>Dispatch 911 calls across Liberty County, manage staff shifts and moderate your Discord server with Aether.</p>
           <div class="front-actions">
-            <a class="btn btn-primary" href="/docs/" data-invite>Add to Discord</a>
-            <a class="btn btn-outline" href="https://aether.wispbyte.app/cad/">Open CAD</a>
+            <a class="btn btn-primary" href="/docs/" data-invite><svg width="21" height="18" viewBox="0 0 24 20" aria-hidden="true" fill="currentColor"><path d="M20.4 2.2A20 20 0 0 0 15.7.7l-.6 1.4a17.2 17.2 0 0 0-6.2 0L8.2.7a21 21 0 0 0-4.7 1.5C1 6 .2 10 .5 14.8a20 20 0 0 0 6 3l1.2-2a12 12 0 0 1-2.2-1.1l.5-.4c3.8 1.8 8.2 1.8 12 0l.5.4a16 16 0 0 1-2.2 1.1l1.2 2c2.2-.6 4.2-1.6 6-3 .2-4.8-.8-9-3.1-12.6ZM8 12.5c-1.2 0-2-1.1-2-2.4s.8-2.4 2-2.4 2 1.1 2 2.4-.9 2.4-2 2.4Zm8 0c-1.2 0-2-1.1-2-2.4s.8-2.4 2-2.4 2 1.1 2 2.4-.8 2.4-2 2.4Z"/></svg>Add to Discord</a>
+            <a class="btn btn-outline" href="https://aether.wispbyte.app/cad/">Open CAD <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+      <div class="container hero-foot">
+        <a href="#tour"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v15m-6-6 6 6 6-6"/></svg>Explore commands</a>
+        <button type="button" class="sky-toggle" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg><span>Pause sky</span></button>
+      </div>
+    </section>
+
+    <section class="container command-tour" id="tour" aria-labelledby="tour-title">
+      <div class="tour-heading reveal">
+        <div>
+          <span class="tour-caption">Inside Discord</span>
+          <h2 id="tour-title">See Aether in action.</h2>
+        </div>
+        <button class="tour-play" type="button" hidden>Pause previews</button>
+      </div>
+      <div class="tour-layout">
+        <div class="tour-tabs" aria-label="Command previews">
+          <a href="/commands/?q=cad+calls" id="preview-calls"><span>01</span>Dispatch</a>
+          <a href="/commands/?q=erlc+players" id="preview-roster"><span>02</span>Players</a>
+          <a href="/commands/?q=security-status" id="preview-shield"><span>03</span>Protection</a>
+          <a href="/commands/?q=nowplaying" id="preview-song"><span>04</span>Music</a>
+        </div>
+        <div class="tour-stage">
+          <div class="tour-chat">
+            <div class="tour-channel"><b><span aria-hidden="true">#</span> bot-commands</b><span>Example server</span></div>
+            <div class="tour-panel" id="calls">
+              <code>/cad calls</code>
+              <div class="tour-reply">
+                <strong>Open calls</strong>
+                <div class="tour-item"><span class="tour-dot amber"></span><div><b>Traffic collision</b><small>River City · Main Street</small></div><em>En route</em></div>
+                <div class="tour-item"><span class="tour-dot"></span><div><b>Road closure</b><small>Springfield · North entrance</small></div><em>On scene</em></div>
+              </div>
+              <a href="/commands/?q=cad+calls">View dispatch commands <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="tour-panel" id="roster" hidden>
+              <code>/erlc players</code>
+              <div class="tour-reply">
+                <strong>Liberty County</strong>
+                <div class="tour-meter-label"><b>Players online</b><span>26 / 40</span></div>
+                <div class="tour-meter"><i></i></div>
+                <div class="tour-roster"><span>Police <b>7</b></span><span>Fire &amp; EMS <b>4</b></span><span>Civilians <b>15</b></span></div>
+              </div>
+              <a href="/commands/?q=erlc+players">View player commands <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="tour-panel" id="shield" hidden>
+              <code>/security-status</code>
+              <div class="tour-reply">
+                <strong>Anti-raid settings</strong>
+                <div class="tour-item"><span class="tour-dot"></span><div><b>Join spike</b><small>10 accounts in 30 seconds</small></div><em>Alert staff</em></div>
+                <div class="tour-item"><span class="tour-dot"></span><div><b>Mention spam</b><small>5 mentions in one message</small></div><em>Timeout</em></div>
+              </div>
+              <a href="/protection/">Explore protection <span aria-hidden="true">→</span></a>
+            </div>
+            <div class="tour-panel" id="song" hidden>
+              <code>/nowplaying</code>
+              <div class="tour-reply">
+                <strong>Now playing</strong>
+                <div class="tour-track">
+                  <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <div><b>Spring · The Four Seasons</b><small>Antonio Vivaldi</small></div>
+                </div>
+                <div class="tour-meter"><i></i></div>
+                <div class="tour-meter-label"><small>1:16</small><small>3:28</small></div>
+              </div>
+              <a href="/commands/?category=music">View music commands <span aria-hidden="true">→</span></a>
+            </div>
           </div>
         </div>
       </div>
@@ -167,7 +239,7 @@
   <footer class="footer">
     <div class="container">
       <div class="footer-grid">
-        <div><a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-mark.webp" alt="" width="22" height="18"></span>Aether</a><p>Discord tools and ER:LC dispatch.</p></div>
+        <div><a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a><p>Discord tools and ER:LC dispatch.</p></div>
         <div><h2>Product</h2><a href="/features/">Features</a><a href="/protection/">Server protection</a><a href="/dashboard/">Dashboard</a><a href="/companion/">ER:LC Companion</a><a href="/community/">Community presets</a><a href="/reviews/">Reviews</a></div>
         <div><h2>Resources</h2><a href="/docs/">Getting started</a><a href="/commands/">Commands</a><a href="/faq/">FAQ</a><a href="/status/">System status</a></div>
         <div><h2>Aether</h2><a href="/team/">Team</a><a href="/staff/">Staff desk</a><a href="/blog/">Blog</a><a href="/devlog/">Devlog</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></div>

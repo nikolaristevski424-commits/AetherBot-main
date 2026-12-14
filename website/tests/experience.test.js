@@ -41,7 +41,7 @@ test('the Wispbyte CAD setting has three choices and privacy-safe backend contro
  const html=read('cad/index.html');
  assert.match(html,/id="consoleRoot"/);
  const worker=read('companion/sw.js');
- assert.match(worker,/aether-companion-v9/);
+ assert.match(worker,/aether-companion-v10/);
  assert.match(worker,/\/assets\/experience\.css/);
 });
 
@@ -72,4 +72,21 @@ test('navigation and animations are keyboard accessible and respect reduced moti
  assert.match(motion,/pointer: fine/);
  assert.match(motion,/requestAnimationFrame/);
  assert.match(motion,/cancelAnimationFrame/);
+});
+
+test('the Discord tour links to real public commands and provides manual playback controls',()=>{
+ const home=read('index.html');
+ const tour=read('assets/tour.js');
+ const actions=new Set(JSON.parse(read('assets/commands.json')).flatMap(group=>group.actions.map(a=>a.path)));
+ const commands=[...home.matchAll(/class="tour-panel"[^>]*>\s*<code>\/([^<]+)<\/code>/g)].map(m=>m[1]);
+ assert.equal(commands.length,4);
+ for(const command of commands)assert.ok(actions.has(command),command);
+ assert.match(home,/Example server/);
+ assert.match(home,/class="tour-play"/);
+ assert.match(home,/class="sky-toggle"/);
+ assert.match(tour,/prefers-reduced-motion: reduce/);
+ assert.match(tour,/aria-selected/);
+ assert.match(tour,/ArrowLeft/);
+ assert.match(tour,/visibilitychange/);
+ assert.doesNotMatch(tour,/fetch\(|XMLHttpRequest|WebSocket/);
 });

@@ -46,11 +46,11 @@ test('redesign respects reduced motion and avoids fake health claims',()=>{
 test('installed ER:LC companion caches the latest Aether theme layer',()=>{
  const worker=read('companion/sw.js');
  assert.match(worker,/\/assets\/aether-ui\.css/);
- assert.match(worker,/aether-companion-v9/);
+ assert.match(worker,/aether-companion-v10/);
 });
 
 test('visual stylesheet syntax has balanced block delimiters',()=>{
- const css=read('assets/aether-ui.css').replace(/\/\*[\s\S]*?\*\//g,'').replace(/"[^"]*"/g,'').replace(/'[^']*'/g,'');
+ const css=['aether-ui','tour'].map(name=>read('assets/'+name+'.css')).join('\n').replace(/\/\*[\s\S]*?\*\//g,'').replace(/"[^"]*"/g,'').replace(/'[^']*'/g,'');
  let balance=0;
  for(const c of css){if(c==='{')balance++;if(c==='}')balance--;assert.ok(balance>=0,'unexpected closing brace');}
  assert.equal(balance,0,'unclosed CSS blocks');
