@@ -78,7 +78,7 @@ test('the Discord tour links to real public commands and provides manual playbac
  const home=read('index.html');
  const tour=read('assets/tour.js');
  const actions=new Set(JSON.parse(read('assets/commands.json')).flatMap(group=>group.actions.map(a=>a.path)));
- const commands=[...home.matchAll(/class="tour-panel"[^>]*>\s*<code>\/([^<]+)<\/code>/g)].map(m=>m[1]);
+ const commands=[...home.matchAll(/class="tour-panel"[^>]*data-command="\/([^"]+)"/g)].map(m=>m[1]);
  assert.equal(commands.length,4);
  for(const command of commands)assert.ok(actions.has(command),command);
  assert.match(home,/Example server/);
@@ -89,4 +89,33 @@ test('the Discord tour links to real public commands and provides manual playbac
  assert.match(tour,/ArrowLeft/);
  assert.match(tour,/visibilitychange/);
  assert.doesNotMatch(tour,/fetch\(|XMLHttpRequest|WebSocket/);
+});
+
+test('patrol animation stays on the public map and uses the same players as the command demo',()=>{
+ const home=read('index.html');
+ const patrol=read('assets/patrol.js');
+ const roster=home.match(/<div class="patrol-roster"[\s\S]+?<\/div>/)[0];
+ const players=[...roster.matchAll(/<b>([^<]+)<\/b>/g)].map(m=>m[1]);
+ assert.equal(players.length,3);
+ const reply=home.match(/id="roster"[\s\S]*?<a href=/)[0];
+ for(const name of players)assert.ok(reply.includes('<b>'+name+'</b>'));
+ assert.equal((patrol.match(/\['M\d+/g)||[]).length,players.length);
+ assert.match(home,/simulated player/);
+ assert.match(home,/id="mapPins"/);
+ assert.equal(home.match(/class="patrol-toggle"/g).length,2);
+ assert.match(patrol,/getPointAtLength/);
+ assert.match(patrol,/prefers-reduced-motion: reduce/);
+ assert.match(patrol,/visibilitychange/);
+ assert.match(patrol,/IntersectionObserver/);
+ assert.doesNotMatch(patrol,/fetch\(|XMLHttpRequest|WebSocket|\/api\/|localStorage/);
+});
+test('command animation is a local example with a decorative composer',()=>{
+ const home=read('index.html');
+ const tour=home.slice(home.indexOf('class="tour-chat"'),home.indexOf('class="front-finder"'));
+ assert.match(tour,/class="tour-composer" aria-hidden="true"/);
+ assert.doesNotMatch(tour,/<(input|textarea|audio|form)\b|contenteditable/);
+ assert.match(tour,/Aether is thinking/);
+ assert.equal((tour.match(/data-description="/g)||[]).length,4);
+ assert.ok(tour.includes('Aether Dispatch · 2 active calls'));
+ assert.ok(tour.includes('id="tourElapsed"'));
 });

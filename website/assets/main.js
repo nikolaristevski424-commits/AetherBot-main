@@ -29,6 +29,7 @@
     if (!dialog?.showModal || !open) return;
     const viewport = dialog.querySelector('.postal-scroll');
     const image = viewport.querySelector('img');
+    const sheet = viewport.querySelector('.postal-sheet');
     const levels = [1, 1.5, 2, 3, 4, 6];
     let step = 0;
     function syncButton() {
@@ -40,13 +41,13 @@
     function zoom(direction) {
       const previous = levels[step];
       const next = direction ? Math.min(levels.length - 1, Math.max(0, step + direction)) : 0;
-      const x = (viewport.scrollLeft + viewport.clientWidth / 2 - image.offsetLeft) / previous;
-      const y = (viewport.scrollTop + viewport.clientHeight / 2 - image.offsetTop) / previous;
+      const x = (viewport.scrollLeft + viewport.clientWidth / 2 - sheet.offsetLeft) / previous;
+      const y = (viewport.scrollTop + viewport.clientHeight / 2 - sheet.offsetTop) / previous;
       step = next;
-      image.style.width = levels[step] * 100 + '%';
-      image.style.height = levels[step] * 100 + '%';
-      viewport.scrollLeft = x * levels[step] + image.offsetLeft - viewport.clientWidth / 2;
-      viewport.scrollTop = y * levels[step] + image.offsetTop - viewport.clientHeight / 2;
+      sheet.style.width = levels[step] * 100 + '%';
+      sheet.style.height = levels[step] * 100 + '%';
+      viewport.scrollLeft = x * levels[step] + sheet.offsetLeft - viewport.clientWidth / 2;
+      viewport.scrollTop = y * levels[step] + sheet.offsetTop - viewport.clientHeight / 2;
       viewport.classList.toggle('zoomed', step > 0);
       dialog.querySelector('[data-zoom="-1"]').disabled = step === 0;
       dialog.querySelector('[data-zoom="1"]').disabled = step === levels.length - 1;
@@ -56,6 +57,7 @@
       image.src = source.currentSrc || source.src;
       dialog.showModal();
       zoom(0);
+      dialog.dispatchEvent(new Event('mapopen'));
       dialog.querySelector('#closeMap').focus();
     });
     dialog.querySelector('#closeMap').addEventListener('click', () => dialog.close());
