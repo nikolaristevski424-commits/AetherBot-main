@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131935"><meta name="description" content="Aether – premium Discord server management, ER:LC dispatch, CAD, moderation and staff tools."><title>Team Applications | Aether</title><link rel="icon" type="image/webp" href="/assets/aether-mark.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/main.js"></script><link rel="stylesheet" href="/assets/theme.css"><script defer src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/quicknav.css"><script defer src="/assets/quicknav.js"></script><link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/experience.css"><script defer src="/assets/experience.js"></script><link rel="stylesheet" href="/assets/aether-ui.css">
+<link rel="stylesheet" href="/assets/applications.css"><script type="module" src="/assets/applications.js"></script></head><body class=""><a class="skip" href="#main">Skip to content</a><header class="site-header" id="siteHeader"><div class="container nav-inner">
+<a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
+<nav id="siteNav" class="nav-links" aria-label="Main navigation"><a href="/features/" >Features</a><a href="/protection/">Protection</a><a href="/commands/" >Commands</a><a href="/docs/">Docs</a><a class="nav-cad-link" href="https://aether.wispbyte.app/cad/">CAD <span aria-hidden="true">↗</span></a></nav>
+<div class="nav-actions"><a class="btn btn-ghost btn-small" href="/dashboard/">Dashboard</a><a class="btn btn-primary btn-small" href="/login/" data-auth-link>Sign in <span class="arrow">↗</span></a><button id="menuToggle" aria-label="Toggle navigation" aria-controls="siteNav" aria-expanded="false" class="menu-toggle" type="button">☰</button></div></div></header><main id="main" class="application-page">
+ <section class="page-hero"><div class="container"><span class="eyebrow">AETHER / TEAM APPLICATIONS</span>
+  <h1>Help build Aether.</h1><p>Choose one role, prepare your answers, then paste them into a private application ticket in the official Aether support server.</p>
+  <div class="application-privacy"><strong>Your answers stay on this page.</strong> Aether’s website does not submit or save your answers. Don’t include passwords, tokens, your real name, or other sensitive information.</div>
+ </div></section>
+ <div class="container application-layout">
+  <nav class="application-nav" aria-label="Choose an application">
+   <a href="#staff"><strong>Staff</strong><span>Support and community operations</span></a>
+   <a href="#developer"><strong>Developer</strong><span>Build and maintain Aether</span></a>
+   <a href="#moderator"><strong>Moderator</strong><span>Moderation and escalation</span></a>
+  </nav>
+  <noscript><p class="application-privacy">JavaScript is needed to prepare the ticket text here. You can still write your answers yourself and <a href="#send-application">use the private ticket instructions</a>.</p></noscript>
+  <section class="application-panel" id="staff" aria-labelledby="staff-heading">
+    <header><span class="eyebrow">AETHER TEAM</span><h2 id="staff-heading">Staff application</h2><p>Member support and community operations</p></header>
+    <form class="application-form" data-role="staff" autocomplete="off" method="dialog">
+      <div class="application-fields">
+      <div class="application-field"><label for="staff-username">Discord username (not your display name)</label><input id="staff-username" data-field="username" type="text" minlength="2" maxlength="32" spellcheck="false" required></div>
+      <div class="application-field"><label for="staff-timezone">Time zone and typical availability</label><input id="staff-timezone" data-field="timezone" type="text" maxlength="120" placeholder="For example: UTC−5, weekday evenings" required></div>
+      </div>
+      <div class="application-field"><label for="staff-experience">What experience would help you support Aether users or communities?</label><textarea id="staff-experience" data-field="experience" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-field"><label for="staff-scenario">A server owner says setup is broken but hasn’t shared any details. What would you ask first, and when would you hand off the ticket?</label><textarea id="staff-scenario" data-field="scenario" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-actions"><button type="button" data-generate disabled class="btn btn-primary">Prepare Staff application</button></div>
+      <p data-feedback class="application-feedback" role="status" aria-live="polite"></p>
+      <div class="application-preview" data-preview hidden>
+        <label for="staff-draft">Ticket text</label>
+        <textarea id="staff-draft" data-draft readonly rows="7"></textarea>
+        <div class="application-actions"><button type="button" data-copy class="btn btn-ghost">Copy ticket text</button><a class="text-action" href="#send-application">Where to send it ↗</a></div>
+      </div>
+    </form>
+  </section>
+  <section class="application-panel" id="developer" aria-labelledby="developer-heading">
+    <header><span class="eyebrow">AETHER TEAM</span><h2 id="developer-heading">Developer application</h2><p>Discord bot, website, and product development</p></header>
+    <form class="application-form" data-role="developer" autocomplete="off" method="dialog">
+      <div class="application-fields">
+      <div class="application-field"><label for="developer-username">Discord username (not your display name)</label><input id="developer-username" data-field="username" type="text" minlength="2" maxlength="32" spellcheck="false" required></div>
+      <div class="application-field"><label for="developer-timezone">Time zone and typical availability</label><input id="developer-timezone" data-field="timezone" type="text" maxlength="120" placeholder="For example: UTC−5, weekday evenings" required></div>
+      </div>
+      <div class="application-field"><label for="developer-experience">What have you built or maintained that’s relevant to Aether? Tell us what you personally worked on.</label><textarea id="developer-experience" data-field="experience" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-field"><label for="developer-scenario">A command starts failing after a release. How would you narrow down the cause and check that a fix works before shipping it?</label><textarea id="developer-scenario" data-field="scenario" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-field"><label for="developer-portfolio">Public work link (optional)</label><input id="developer-portfolio" data-field="portfolio" type="url" maxlength="240" placeholder="https://…" spellcheck="false"></div>
+      <div class="application-actions"><button type="button" data-generate disabled class="btn btn-primary">Prepare Developer application</button></div>
+      <p data-feedback class="application-feedback" role="status" aria-live="polite"></p>
+      <div class="application-preview" data-preview hidden>
+        <label for="developer-draft">Ticket text</label>
+        <textarea id="developer-draft" data-draft readonly rows="7"></textarea>
+        <div class="application-actions"><button type="button" data-copy class="btn btn-ghost">Copy ticket text</button><a class="text-action" href="#send-application">Where to send it ↗</a></div>
+      </div>
+    </form>
+  </section>
+  <section class="application-panel" id="moderator" aria-labelledby="moderator-heading">
+    <header><span class="eyebrow">AETHER TEAM</span><h2 id="moderator-heading">Moderator application</h2><p>Fair rule enforcement and calm escalation</p></header>
+    <form class="application-form" data-role="moderator" autocomplete="off" method="dialog">
+      <div class="application-fields">
+      <div class="application-field"><label for="moderator-username">Discord username (not your display name)</label><input id="moderator-username" data-field="username" type="text" minlength="2" maxlength="32" spellcheck="false" required></div>
+      <div class="application-field"><label for="moderator-timezone">Time zone and typical availability</label><input id="moderator-timezone" data-field="timezone" type="text" maxlength="120" placeholder="For example: UTC−5, weekday evenings" required></div>
+      </div>
+      <div class="application-field"><label for="moderator-experience">What moderation experience or skills would you bring to Aether?</label><textarea id="moderator-experience" data-field="experience" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-field"><label for="moderator-scenario">Two members report each other after a heated argument. What would you check before acting, and how would you explain your decision?</label><textarea id="moderator-scenario" data-field="scenario" rows="4" maxlength="500" required></textarea></div>
+      <div class="application-actions"><button type="button" data-generate disabled class="btn btn-primary">Prepare Moderator application</button></div>
+      <p data-feedback class="application-feedback" role="status" aria-live="polite"></p>
+      <div class="application-preview" data-preview hidden>
+        <label for="moderator-draft">Ticket text</label>
+        <textarea id="moderator-draft" data-draft readonly rows="7"></textarea>
+        <div class="application-actions"><button type="button" data-copy class="btn btn-ghost">Copy ticket text</button><a class="text-action" href="#send-application">Where to send it ↗</a></div>
+      </div>
+    </form>
+  </section>
+  <section class="application-panel application-delivery" id="send-application" aria-labelledby="application-delivery-title">
+   <span class="eyebrow">NEXT STEP</span><h2 id="application-delivery-title">Send it in a private ticket</h2>
+   <ol><li>Join the official Aether support server. If the link isn’t shown here, run <code>/aether support</code> in a server with Aether to find the official invite. If the command doesn’t show it, ask Aether staff for the official link.</li>
+   <li>Open a private ticket and say you’re applying for Staff, Developer, or Moderator.</li>
+   <li>Paste your copied application and send it. Nothing is sent from this page.</li></ol>
+   <a class="btn btn-primary" data-support-link hidden>Join Aether Support <span aria-hidden="true">↗</span></a>
+  </section>
+ </div>
+</main><footer class="footer"><div class="container"><div class="footer-grid">
+<div><a href="/" class="brand"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a><p>Your Discord command center for safer communities, organized staff teams, and better ER:LC roleplay dispatch.</p></div>
+<div><h4>Product</h4><a href="/features/">Features</a><a href="/commands/">Commands</a><a href="/dashboard/">Dashboard</a><a href="https://aether.wispbyte.app/cad/">CAD / MDT</a></div>
+<div><h4>Resources</h4><a href="/docs/">Getting started</a><a href="/faq/">FAQ</a><a href="/status/">System status</a><a href="/staff/">Staff console</a></div>
+<div><h4>Legal</h4><a href="/terms/">Terms of service</a><a href="/privacy/">Privacy policy</a></div></div>
+<div class="footer-bottom"><span>© <span data-year></span> Aether. Independent Discord bot. Not affiliated with Discord, Roblox or Police Roleplay Community.</span></div></div></footer></body></html>

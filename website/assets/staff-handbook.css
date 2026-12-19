@@ -1,0 +1,18 @@
+.handbook-page{padding-top:clamp(2.5rem,6vw,5rem)}
+.handbook-hero{padding:1.25rem 0 1.15rem;border-bottom:1px solid #353a61}
+.handbook-label{display:block;color:#aeb3f7;font-size:.72rem;font-weight:750;letter-spacing:.14em;margin-bottom:.7rem}
+.handbook-layout{display:grid;grid-template-columns:minmax(13rem,.8fr) minmax(0,3fr);gap:1.3rem;align-items:start}
+.handbook-index{display:grid;gap:.24rem;position:sticky;top:1rem;min-width:0}
+.handbook-index strong{padding:0 .65rem .45rem}
+.handbook-index a{padding:.62rem;color:#d5daf8;border-radius:.55rem;line-height:1.25;text-decoration:none}
+.handbook-index a:hover,.handbook-index a:focus-visible{background:#282d57;color:#fff}
+.handbook-stack{display:grid;gap:1rem;min-width:0}
+.handbook-stack .handbook-card{margin:0;scroll-margin-top:1rem}
+.handbook-roles{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem!important}
+.handbook-roles div{background:#141936;border:1px solid #353a61;border-radius:.68rem;padding:.85rem}
+.handbook-roles dd{margin-bottom:0}
+.handbook-steps{padding-left:1.35rem;color:#bbc3e4}
+.handbook-steps li{margin-bottom:.4rem;padding-left:.2rem}
+.handbook-card textarea{resize:vertical;max-width:100%;font-size:.92rem}
+@media(max-width:720px){.handbook-layout{grid-template-columns:minmax(0,1fr)}.handbook-index{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.handbook-index strong{grid-column:1/-1}}
+@media(max-width:465px){.handbook-roles{grid-template-columns:minmax(0,1fr)}}

@@ -4,11 +4,12 @@ import { bridgeReady, botOrigin, signBridge } from '../lib/bridge.js';
 import { siteContent } from '../lib/site-content.js';
 import { escapeHtml, maintenanceFor, publicationId, publicationView } from '../lib/publishing.js';
 import { policyView } from '../lib/policy-view.js';
+import { staffScripts } from '../lib/staff-handbook.js';
 
 const pages = {
-    home: '/', features: '/features/', commands: '/commands/', docs: '/docs/', faq: '/faq/',
+    home: '/', features: '/features/', commands: '/commands/', docs: '/docs/', faq: '/faq/', apply: '/apply/',
     status: '/status/', staff: '/staff/', team: '/team/', devlog: '/devlog/', protection: '/protection/',
-    dashboard: '/dashboard/', companion: '/companion/', cad: '/cad/', owner: '/owner/', 'team-panel': '/team/panel/',
+    dashboard: '/dashboard/', companion: '/companion/', cad: '/cad/', owner: '/owner/', 'team-panel': '/team/panel/', staffhandbook: '/staffhandbook/',
     blog: '/blog/', article: '/blog/', incidents: '/status/incidents/', incident: '/status/incidents/',
     privacy: '/privacy/', terms: '/terms/', profile: '/profile/', community: '/community/', reviews: '/reviews/',
 };
@@ -44,6 +45,14 @@ export default async function handler(req, res) {
     const detail = page === 'article' || page === 'incident';
     const id = detail && typeof req.query.id === 'string' && publicationId.test(req.query.id) ? req.query.id : null;
     if (detail && !id) return message(res, 404, 'Report unavailable', 'That Aether page could not be found.');
+    if (page === 'staffhandbook') {
+        const user = session(req);
+        const access = user ? await verifiedAccess(user.userId) : null;
+        if (!access || !['owner', 'staff'].includes(access.access)) {
+            return message(res, 404, 'Page unavailable', 'That Aether page could not be found.');
+        }
+        res.setHeader('X-Robots-Tag', 'noindex');
+    }
     if (privatePages.has(page)) {
         const user = session(req);
         if (!user) {
@@ -59,7 +68,7 @@ export default async function handler(req, res) {
             }
         }
     }
-    const content = page === 'owner' || page === 'team-panel' ? null : await siteContent();
+    const content = page === 'owner' || page === 'team-panel' || page === 'staffhandbook' ? null : await siteContent();
     const maintenance = maintenanceFor(content, page, id);
     if (maintenance) return message(res, 404, 'Down for maintenance', maintenance.message || 'This page will be available again after maintenance.');
     try {
@@ -67,6 +76,9 @@ export default async function handler(req, res) {
         let html = await readFile(filename, 'utf8');
         if (page === 'terms' || page === 'privacy') {
             html = html.replace('<!-- legal -->', () => policyView(page, content?.policies?.[page]));
+        }
+        if (page === 'staffhandbook') {
+            html = html.replace('<!-- private-scripts -->', () => staffScripts(process.env.AETHER_PRIVATE_STAFF_SCRIPTS));
         }
         if (publicationPages.has(page)) {
             const view = publicationView(page, content, id);

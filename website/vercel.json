@@ -50,6 +50,14 @@
       "destination": "/api/page?page=home"
     },
     {
+      "source": "/staffhandbook/",
+      "destination": "/api/page?page=staffhandbook"
+    },
+    {
+      "source": "/staffhandbook/index.html",
+      "destination": "/api/page?page=staffhandbook"
+    },
+    {
       "source": "/team/panel/",
       "destination": "/api/page?page=team-panel"
     },
@@ -64,6 +72,14 @@
     {
       "source": "/features/index.html",
       "destination": "/api/page?page=features"
+    },
+    {
+      "source": "/apply/",
+      "destination": "/api/page?page=apply"
+    },
+    {
+      "source": "/apply/index.html",
+      "destination": "/api/page?page=apply"
     },
     {
       "source": "/commands/",
