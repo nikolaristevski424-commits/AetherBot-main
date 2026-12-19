@@ -35,7 +35,8 @@ test('registration keeps all groups and the original option contracts and permis
     const fake = { ...client, rest: { put: async (_, { body }) => { payload = body; } } };
     await registerCommands(fake, { clientId: '123' });
     assert.equal(payload.length, client.commands.size);
-    assert.equal(payload.length, 79);
+    assert.equal(payload.length, 80);
+    assert.equal(payload.find(cmd => cmd.name === 'setup').default_member_permissions, '32');
     assert.ok(client.commands.has('ping'));
     assert.ok(!client.commands.has('uptime'));
     assert.deepEqual([...client.commands.get('aether').actions.keys()], ['info','stats','support','credits']);

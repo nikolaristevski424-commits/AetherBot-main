@@ -321,3 +321,39 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
  .login-panel{min-height:100vh;padding:45px 25px}
 }
 @media(prefers-reduced-motion:reduce){.rail-link,.button,.icon-button,.metric,.call-item,.unit-item{transition:none!important}.rail-link:hover,.button:hover,.icon-button:hover{transform:none}}
+
+/* Public entry screen. Does not affect authenticated CAD views. */
+#loginView.login-view{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(25px,5.5vw,92px);
+  align-items:center;
+  padding:clamp(24px,6vw,100px) max(24px,calc((100vw - 1280px)/2));
+  background:radial-gradient(ellipse at 78% 37%,#38305d 0%,#1d192f 41%,#11101d 72%);
+  overflow:hidden;
+}
+#loginView .login-panel{
+  min-height:0;
+  padding:clamp(27px,4.2vw,62px);
+  background:#191726;
+  color:#f6f1ff;
+  border:1px solid #514766;
+  border-radius:20px;
+  box-shadow:0 26px 65px #08061299;
+}
+#loginView .login-panel .eyebrow{color:#bfabf4}
+#loginView .login-panel h1{margin:12px 0 0;color:#f0eaff}
+#loginView .login-panel h1 span{color:#bca8ff}
+#loginView .login-copy{color:#c8bed9}
+#loginView .login-panel .button-primary{background:#d2c1ff;border-color:transparent;color:#231840;min-height:45px}
+#loginView .login-panel .button-primary:hover{background:#e5d9ff}
+#loginView .cad-login-meta,#loginView .login-panel .muted{color:#bcb1d0;font-size:13px}
+#loginView .cad-login-links a{color:#d9c9ff}
+#loginView .cad-login-links a:hover{color:#fff}
+#loginView .login-mark{height:min(58vh,480px);min-height:0;border:1px solid #564873;border-radius:20px;background:linear-gradient(155deg,#31264e,#1d172d);color:#c7b2ff;text-shadow:0 26px 60px #0f0a20}
+#loginView .login-mark:before{width:68%;max-width:340px;border-color:#b397f080}
+#loginView .login-mark:after{width:74%;max-width:350px;border-color:#c5aaff7f;border-width:5px}
+@media(max-width:760px){
+  #loginView.login-view{grid-template-columns:1fr;gap:16px;min-height:100svh;padding:20px}
+  #loginView .login-panel{padding:27px 21px}
+  #loginView .login-mark{display:none}
+}

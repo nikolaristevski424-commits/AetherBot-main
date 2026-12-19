@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { PermissionFlagsBits } from 'discord.js';
-import { deleteFromDb, getFromDb, setInDb } from '../../utils/database.js';
+import { db, deleteFromDb, getFromDb, setInDb } from '../../utils/database.js';
 import { validate911Input, normalizeErlc911 } from './dispatchCore.js';
 import { clearMdtGuild } from './mdtService.js';
 import { leaveBaseStation } from './baseStationService.js';
@@ -31,8 +31,11 @@ export function normalizeCadExperienceMode(value) {
     return CAD_EXPERIENCE_MODES.includes(value) ? value : 'hybrid';
 }
 
-export async function getCadGuildConfig(guildId) {
-    const config = await getFromDb(configKey(guildId), { dispatchRoleIds: [], commandRoleIds: [], dispatchChannelId: null });
+export async function getCadGuildConfig(guildId, { strict = false } = {}) {
+    const defaults = { dispatchRoleIds: [], commandRoleIds: [], dispatchChannelId: null };
+    const config = strict
+        ? (await db.get(configKey(guildId), defaults, { throwOnError: true }) ?? defaults)
+        : await getFromDb(configKey(guildId), defaults);
     return { ...config, experienceMode: normalizeCadExperienceMode(config?.experienceMode) };
 }
 
@@ -55,7 +58,7 @@ export async function setCadGuildConfig(guildId, updates, expectedRevision) {
     configWriteQueues.set(guildId, current);
     await previous;
     try {
-        const existing = await getCadGuildConfig(guildId);
+        const existing = await getCadGuildConfig(guildId, { strict: expectedRevision !== undefined });
         if (expectedRevision !== undefined && expectedRevision !== cadAccessRevision(existing)) {
             throw Object.assign(new Error('CAD access changed.'), { code: 'CAD_ACCESS_CONFLICT' });
         }

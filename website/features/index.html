@@ -1,11 +1,20 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131935"><meta name="description" content="Aether – premium Discord server management, ER:LC dispatch, CAD, moderation and staff tools."><title>Features | Aether</title><link rel="icon" type="image/webp" href="/assets/aether-mark.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/main.js"></script><link rel="stylesheet" href="/assets/theme.css"><script defer src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/quicknav.css"><script defer src="/assets/quicknav.js"></script><link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/experience.css"><script defer src="/assets/experience.js"></script><link rel="stylesheet" href="/assets/aether-ui.css">
-<script defer src="/assets/plus-preview.js"></script></head><body class=""><a class="skip" href="#main">Skip to content</a><header class="site-header" id="siteHeader"><div class="container nav-inner">
+<link rel="stylesheet" href="/assets/marketing.css"><script defer src="/assets/plus-preview.js"></script></head><body class="product-features"><a class="skip" href="#main">Skip to content</a><header class="site-header" id="siteHeader"><div class="container nav-inner">
 <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
 <nav id="siteNav" class="nav-links" aria-label="Main navigation"><a href="/features/" aria-current="page">Features</a><a href="/protection/">Protection</a><a href="/commands/" >Commands</a><a href="/docs/" >Docs</a><a class="nav-cad-link" href="https://aether.wispbyte.app/cad/">CAD <span aria-hidden="true">↗</span></a></nav>
 <div class="nav-actions"><a class="btn btn-ghost btn-small" href="/dashboard/">Dashboard</a><a class="btn btn-primary btn-small" href="/login/" data-auth-link>Sign in <span class="arrow">↗</span></a><button id="menuToggle" aria-label="Toggle navigation" aria-controls="siteNav" aria-expanded="false" class="menu-toggle" type="button">☰</button></div></div></header><main id="main" class="feature-guide">
-  <section class="container">
-    <span class="eyebrow">Aether for Discord</span>
-    <h1>What do you want to do?</h1>
+  <section class="container features-lead">
+    <div><span class="editor-kicker"><i></i> AETHER FOR DISCORD</span>
+      <h1>One bot.<br>Less busywork.</h1>
+      <p>Protect your server, help members, and run ER:LC dispatch without sending your staff to a different tool for every job.</p>
+    </div>
+    <nav class="features-jump" aria-label="Jump to a feature">
+      <a href="#feature-list"><span>01 / CORE</span> Explore all tools <span aria-hidden="true">↘</span></a>
+      <a href="#plus"><span>02 / AETHER+</span> View Plus perks <span aria-hidden="true">↘</span></a>
+    </nav>
+  </section>
+  <section class="container features-catalog" id="feature-list" aria-labelledby="features-title">
+    <span class="editor-kicker">01 / CORE TOOLS</span><h2 id="features-title">Built for how your staff works.</h2>
     <nav class="feature-routes" aria-label="Explore Aether">
       <a href="/protection/" class="reveal"><span>01</span><div><h2>Protect your server</h2><p>Choose how Aether responds to mass joins, mention floods and suspicious changes.</p></div><span aria-hidden="true">↗</span></a>
       <a href="https://aether.wispbyte.app/cad/" class="reveal"><span>02</span><div><h2>Run a dispatch shift</h2><p>Send units to a 911 call, update a case or check the ER:LC map.</p></div><span aria-hidden="true">↗</span></a>
@@ -15,25 +24,37 @@
       <a href="#plus" class="reveal"><span>06</span><div><h2>Give Aether your colors</h2><p>Preview a server profile and a branded announcement.</p></div><span aria-hidden="true">↗</span></a>
     </nav>
   </section>
-  <section id="plus" class="container plus-strip" aria-labelledby="preview-heading">
-    <div><span class="eyebrow">Aether+ · Available in 3.6</span>
-      <h2 id="preview-heading">Make it yours.</h2>
-      <p>Try a name and color below. This preview stays on your device.</p>
+  <section id="plus" class="container plus-showcase" aria-labelledby="preview-heading">
+    <header><span class="editor-kicker">02 / AETHER+</span>
+      <h2 id="preview-heading">Your brand. Your workflow.</h2>
+      <p>For staff teams that want to reuse what works and spend less time pulling together updates.</p>
+    </header>
+    <div class="plus-perks">
+      <article><span>01</span><h3>Branding presets</h3><p>Set a server logo and save up to eight named nickname and accent combinations.</p></article>
+      <article><span>02</span><h3>Announcement templates</h3><p>Save up to 12 reusable messages. Preview them privately before you post.</p></article>
+      <article><span>03</span><h3>Private staff briefings</h3><p>See 7- or 30-day totals from Aether’s retained moderation and dispatch records.</p></article>
+      <article><span>04</span><h3>Download staff summaries</h3><p>Save the private briefing as a CSV for shift reviews or internal reports.</p></article>
+    </div>
+    <div class="plus-strip plus-designer" aria-label="Try a sample profile">
+      <div><h3>Try your own look</h3><p>This example stays on your device.</p>
       <label for="previewName">Server nickname</label>
       <input id="previewName" placeholder="Aether+" maxlength="32" autocomplete="off">
       <fieldset><legend>Announcement color</legend>
         <button type="button" data-swatch="#9472ff" aria-pressed="true" aria-label="Violet"></button><button type="button" data-swatch="#339df2" aria-pressed="false" aria-label="Ocean"></button><button type="button" data-swatch="#19b989" aria-pressed="false" aria-label="Jade"></button><button type="button" data-swatch="#ee795b" aria-pressed="false" aria-label="Sunset"></button>
       </fieldset>
-    </div>
-    <div>
+      </div>
+      <div class="plus-designer-preview"><span class="editor-kicker">PREVIEW / DISCORD POST</span>
       <div class="plus-sample" id="previewCard" aria-label="Example Discord announcement">
         <span class="plus-badge" id="previewIcon" aria-hidden="true">A+</span>
         <div><b id="previewAuthor">Aether+</b> <small>APP</small>
           <strong>Community night</strong>
           <p>Vote for Friday’s game in the events channel. We’ll post the results tomorrow.</p></div>
       </div>
-      <p class="plus-note">Check <code>/plus status</code> in Discord. Once the Aether team enables access, members with Manage Server can use <code>/plus customize</code> to change this server’s profile.</p>
-      <a class="text-action" href="/commands/?q=plus">Browse Aether+ commands →</a>
+      </div>
+    </div>
+    <div class="plus-purchase"><div><h3>How to buy Aether+</h3>
+      <p>Run <code>/plus purchase</code> or <code>/aether support</code>, join the official support server, and open an Aether+ ticket with the server name or ID. Staff confirm pricing and payment steps in the ticket.</p></div>
+      <div class="plus-purchase-actions"><a class="btn btn-primary" data-support-link hidden>Join Aether Support <span aria-hidden="true">↗</span></a><a class="btn btn-ghost" href="/commands/?q=plus">Browse Aether+ commands <span aria-hidden="true">↗</span></a></div>
     </div>
   </section>
 </main><footer class="footer"><div class="container"><div class="footer-grid">

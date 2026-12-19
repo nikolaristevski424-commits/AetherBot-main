@@ -132,7 +132,7 @@ function buildDashboardEmbed(config, guild) {
                 name: `${setupDone ? '✅' : '📝'} Setup`,
                 value: setupDone
                     ? 'Setup wizard completed — re-run anytime to update settings.'
-                    : 'Run the setup wizard to configure your server quickly.',
+                    : 'Use `/setup` to set a moderator role and private audit channel. For access checks and role controls, use `/setup mode:advanced`. The DM wizard remains optional.',
                 inline: false,
             },
         ],

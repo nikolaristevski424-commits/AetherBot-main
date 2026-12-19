@@ -18,6 +18,7 @@
   <script defer src="/assets/quicknav.js"></script>
   <link rel="stylesheet" href="/assets/command-search.css">
   <link rel="stylesheet" href="/assets/tour.css">
+  <link rel="stylesheet" href="/assets/marketing.css">
   <script defer src="/assets/tour.js"></script>
   <script defer src="/assets/patrol.js"></script>
 </head>
@@ -41,21 +42,31 @@
 
   <main id="main">
     <section class="front-hero" aria-labelledby="hero-title">
-      <picture class="front-hero-image" aria-hidden="true">
-        <source media="(max-width: 660px)" srcset="/assets/liberty-dusk-small.webp">
-        <img src="/assets/liberty-dusk.webp" alt="" width="1400" height="933" fetchpriority="high">
-      </picture>
       <div class="sky-light" aria-hidden="true"></div>
       <canvas class="night-sky" aria-hidden="true"></canvas>
       <div class="container front-hero-inner">
         <div class="front-hero-copy">
-          <h1 id="hero-title"><span><span>Run ER:LC</span></span> <em><span>from Discord.</span></em></h1>
-          <p>Dispatch 911 calls across Liberty County, manage staff shifts and moderate your Discord server with Aether.</p>
+          <span class="editor-kicker"><i></i> DISCORD OPERATIONS / AETHER</span>
+          <h1 id="hero-title"><span><span>Run your server.</span></span> <em><span>Not five bots.</span></em></h1>
+          <p>Handle moderation, organize staff, and dispatch Liberty County calls from Discord and the web.</p>
           <div class="front-actions">
             <a class="btn btn-primary" href="/docs/" data-invite><svg width="21" height="18" viewBox="0 0 24 20" aria-hidden="true" fill="currentColor"><path d="M20.4 2.2A20 20 0 0 0 15.7.7l-.6 1.4a17.2 17.2 0 0 0-6.2 0L8.2.7a21 21 0 0 0-4.7 1.5C1 6 .2 10 .5 14.8a20 20 0 0 0 6 3l1.2-2a12 12 0 0 1-2.2-1.1l.5-.4c3.8 1.8 8.2 1.8 12 0l.5.4a16 16 0 0 1-2.2 1.1l1.2 2c2.2-.6 4.2-1.6 6-3 .2-4.8-.8-9-3.1-12.6ZM8 12.5c-1.2 0-2-1.1-2-2.4s.8-2.4 2-2.4 2 1.1 2 2.4-.9 2.4-2 2.4Zm8 0c-1.2 0-2-1.1-2-2.4s.8-2.4 2-2.4 2 1.1 2 2.4-.8 2.4-2 2.4Z"/></svg>Add to Discord</a>
             <a class="btn btn-outline" href="https://aether.wispbyte.app/cad/">Open CAD <span aria-hidden="true">↗</span></a>
           </div>
         </div>
+        <figure class="hero-scene">
+          <div class="hero-scene-top"><span><i></i> AETHER / DISPATCH</span><span>PRODUCT DEMO</span></div>
+          <div class="hero-scene-image">
+      <picture class="hero-scene-picture" aria-hidden="true">
+        <source media="(max-width: 660px)" srcset="/assets/liberty-dusk-small.webp">
+        <img src="/assets/liberty-dusk.webp" alt="" width="1400" height="933" fetchpriority="high">
+      </picture>
+
+            <div class="hero-scene-brand"><span>LIBERTY COUNTY</span><strong>Dispatch control</strong></div>
+            <div class="hero-scene-event"><span aria-hidden="true">◈</span><div><b>Traffic collision</b><small>Freedom Avenue · 911</small></div><em>Open</em></div>
+          </div>
+          <figcaption><span>ER:LC ROLEPLAY</span><a href="#map">Explore the map <span aria-hidden="true">↗</span></a></figcaption>
+        </figure>
       </div>
       <div class="container hero-foot">
         <a href="#tour"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v15m-6-6 6 6 6-6"/></svg>Explore commands</a>
@@ -63,11 +74,17 @@
       </div>
     </section>
 
+    <div class="editor-index"><nav class="container" aria-label="Explore the homepage">
+      <a href="#capabilities-title"><span>01</span> Server tools <i aria-hidden="true">↘</i></a>
+      <a href="#map"><span>02</span> Dispatch <i aria-hidden="true">↘</i></a>
+      <a href="#plus-title"><span>03</span> Aether+ <i aria-hidden="true">↘</i></a>
+    </nav></div>
+
     <section class="container command-tour" id="tour" aria-labelledby="tour-title">
       <div class="tour-heading reveal">
         <div>
           <span class="tour-caption">Inside Discord</span>
-          <h2 id="tour-title">See Aether in action.</h2>
+          <h2 id="tour-title">Try a command before you join.</h2>
         </div>
         <button class="tour-play" type="button" hidden>Pause previews</button>
       </div>
@@ -159,7 +176,7 @@
 
     <section class="container front-capabilities reveal" aria-labelledby="capabilities-title">
       <div class="front-section-heading">
-        <h2 id="capabilities-title">Server tools</h2>
+        <div><span class="editor-kicker">01 / SERVER TOOLS</span><h2 id="capabilities-title">Make staff work easier.</h2></div>
         <a class="text-action" href="/features/">All features</a>
       </div>
       <div class="front-feature-list">
@@ -202,7 +219,7 @@
           <figcaption><span>Official ER:LC map imagery</span><button class="patrol-toggle" type="button" hidden>Pause demo</button></figcaption>
         </figure>
         <div class="front-dispatch-copy reveal">
-          <span class="tour-caption">Dispatch demo</span>
+          <span class="tour-caption">02 / DISPATCH DEMO</span>
           <h2 id="dispatch-title">On patrol in<br>Liberty County.</h2>
           <p class="patrol-intro"><span class="patrol-instructions" hidden>Select a simulated player to highlight their route. </span>For your server’s positions, open CAD or run <a href="/commands/?q=cad+map"><code>/cad map</code></a> in Discord.</p>
           <div class="patrol-roster" role="group" aria-label="Highlight a simulated player" hidden>
@@ -232,10 +249,10 @@
     </dialog>
 
     <section class="container plus-strip reveal" aria-labelledby="plus-title">
-      <div><span class="eyebrow">Aether+ · Server profiles</span>
-        <h2 id="plus-title">Your name in the member list.</h2>
-        <p>Give Aether a server nickname and logo, then use your own accent color for announcements.</p>
-        <a class="text-action" href="/features/#plus">See how Aether+ works →</a>
+      <div><span class="editor-kicker">03 / AETHER+ TOOLS</span>
+        <h2 id="plus-title">Less repeat work for your staff.</h2>
+        <p>Switch between saved branding presets, reuse announcements, and download private staff briefings for shift reviews.</p>
+        <a class="text-action" href="/features/#plus">See Plus perks and how to buy →</a>
       </div>
       <div class="plus-sample" aria-label="Example Aether+ announcement">
         <span class="plus-badge" aria-hidden="true">LC</span>
@@ -246,7 +263,7 @@
     <section class="container front-setup reveal" aria-labelledby="setup-title">
       <div>
         <h2 id="setup-title">First time here?</h2>
-        <p>Invite the bot, then run <code>/configwizard</code> in your Discord server.</p>
+        <p>Run <code>/setup</code> for the basics, or <code>/setup mode:advanced</code> to review permissions and tune command categories. No DMs needed.</p>
       </div>
       <div class="front-actions">
         <a class="btn btn-primary" href="/docs/" data-invite>Add to Discord <span aria-hidden="true">↗</span></a>
