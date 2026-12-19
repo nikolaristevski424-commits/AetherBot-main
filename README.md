@@ -7,6 +7,8 @@ The [command directory](https://aetherbot-hq.vercel.app/commands/) lists 78 publ
 | Task | Command |
 | --- | --- |
 | Check latency or get help | `/ping`, `/aether support` |
+| Set up a server without DMs | `/setup` |
+| Ask about buying Aether+ | `/plus purchase` |
 | Check server branding | `/plus status` |
 | Inspect a member or server | `/lookup user`, `/lookup server` |
 | Run a giveaway | `/giveaway create`, `/giveaway end` |
@@ -21,7 +23,7 @@ An Aether developer listed in `OWNER_IDS` can use `/developers plus server:<serv
 
 Server managers can use `/plus customize` to set a server nickname, upload a still image up to 2 MB and set an announcement color. `/plus announce` posts in the current text channel. `/plus reset` restores Aether+ branding. `/plus history` shows ten recent changes. Access and up to 50 changes are stored by server ID. Revoke access before removing the bot to restore its earlier nickname. The bot’s global profile stays unchanged.
 
-Managers can use `/plus preview` to review a one-off branded announcement privately. Use `/plus template-save` to save up to 12 templates per server, `/plus template-list` to see their names, `/plus template-preview` to review one, and `/plus template-post` to post it in the current server text channel. Use `replace:true` to update a template or `/plus template-delete` to remove it. Templates use the server’s current branding and don’t ping anyone. Premium access is checked on every command, and templates remain saved if access is paused.
+Managers can use `/plus preview` to review a one-off branded announcement privately. Use `/plus template-save` to save up to 12 templates per server, `/plus template-list` to see their names, `/plus template-preview` to review one, and `/plus template-post` to post it in the current server text channel. Use `replace:true` to update a template or `/plus template-delete` to remove it. Templates use the server’s current branding and don’t ping anyone. Active Plus and Manage Server are required for the premium tools. Templates remain saved if access is paused. Use `/plus briefing days:7` or `days:30` for a private aggregate recap of retained moderation and CAD activity.
 
 ### Music setup
 
@@ -169,7 +171,7 @@ Aether requires the following Discord intents:
 <a name="support"></a>
 ## Support
 
-_Add your support server invite here once one exists — set `SUPPORT_SERVER_URL` (and optionally `BUG_REPORT_URL`) in your environment, and the `/support` command and help-menu buttons will pick it up automatically. No code changes needed._
+Run `/aether support` for the official support invite. To purchase Aether+, run `/plus purchase`, join the support server, and open a ticket with the name or ID of the Discord server you want to upgrade. Staff confirm pricing and payment instructions in the ticket. Operators set the official HTTPS Discord invite with `SUPPORT_SERVER_URL`.
 
 ## Links
 

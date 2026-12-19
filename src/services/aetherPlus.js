@@ -6,6 +6,7 @@ import { isBotOwner } from '../config/bot.js';
 import { AetherError, ErrorTypes } from '../utils/errorHandler.js';
 import { createEmbed } from '../utils/embeds.js';
 import { asPanel } from '../utils/panels.js';
+import { supportPanel } from './aetherSupport.js';
 
 const limit = 2 * 1024 * 1024;
 const key = id => 'aetherPlus:' + id;
@@ -39,6 +40,59 @@ function announcementPayload(interaction, state, draft, preview) {
         footer: interaction.guild.name + (preview ? ' · Private preview · Not posted' : ' · Posted by ' + interaction.user.username),
     });
     return asPanel({ embeds: [card], allowedMentions: { parse: [] } });
+}
+
+const MODERATION_ACTIONS = new Map([
+    ['User Warned', 'Warnings'],
+    ['Member Timed Out', 'Timeouts'],
+    ['Member Kicked', 'Kicks'],
+    ['Member Banned', 'Bans'],
+]);
+const DAY = 86_400_000;
+
+function inBriefingWindow(value, start, end) {
+    const timestamp = typeof value === 'string' ? Date.parse(value) : value;
+    return Number.isFinite(timestamp) && timestamp >= start && timestamp <= end;
+}
+
+async function staffBriefing(id, days) {
+    if (![7, 30].includes(days)) invalid('Choose a 7-day or 30-day briefing.');
+    const end = Date.now();
+    const start = end - days * DAY;
+    // Read the same retained records as the native cases and dispatch views. Read
+    // strictly here so storage errors never look like a quiet week.
+    const [moderation, cad] = await Promise.allSettled([
+        db.get(`moderation_cases_list_${id}`, null, { throwOnError: true }),
+        db.get(`guild:${id}:cad:state`, null, { throwOnError: true }),
+    ]);
+    const lines = [`**Staff briefing · Last ${days} days**`, ''];
+    if (moderation.status === 'fulfilled' && Array.isArray(moderation.value)) {
+        const saved = moderation.value.filter(item => inBriefingWindow(item?.createdAt, start, end));
+        const counts = Object.fromEntries([...MODERATION_ACTIONS.values(), 'Other'].map(label => [label, 0]));
+        for (const item of saved) counts[MODERATION_ACTIONS.get(item.action) ?? 'Other']++;
+        lines.push(`**Discord moderation:** ${saved.length} recorded cases.`,
+            Object.entries(counts).map(([label, total]) => `${label}: ${total}`).join(' · '));
+    } else {
+        lines.push(moderation.status === 'fulfilled' && moderation.value == null
+            ? '**Discord moderation:** No saved case records.'
+            : '**Discord moderation:** Records unavailable right now.');
+    }
+    lines.push('');
+    if (cad.status === 'fulfilled' && Array.isArray(cad.value?.calls)) {
+        const calls = cad.value.calls;
+        const opened = calls.filter(item => inBriefingWindow(item?.createdAt, start, end)).length;
+        const closed = calls.filter(item => item?.status === 'closed' && inBriefingWindow(item.closedAt, start, end)).length;
+        const active = calls.filter(item => item?.status === 'open' || item?.status === 'assigned');
+        const urgent = active.filter(item => item.priority === 'urgent').length;
+        lines.push(`**ER:LC dispatch:** ${opened} recorded calls created · ${closed} currently closed and last closed during this window.`,
+            `Now: ${active.length} open/assigned · ${urgent} urgent among them.`);
+    } else {
+        lines.push(cad.status === 'fulfilled' && cad.value == null
+            ? '**ER:LC dispatch:** No saved dispatch records.'
+            : '**ER:LC dispatch:** Records unavailable right now.');
+    }
+    lines.push('', '-# Counts reflect Aether’s retained server records, not all Discord or in-game activity.');
+    return lines.join('\n');
 }
 
 export async function prepareLogo(file, request = fetch) {
@@ -140,16 +194,18 @@ export async function usePlus(interaction) {
     if (!guild || !guild.available) invalid('Run this command in a Discord server.');
     const id = guild.id;
     const action = options.getSubcommand();
+    if (action === 'purchase') return supportPanel(client, true);
     return Mutex.runExclusive(key(id), async () => {
         const state = await db.get(key(id), null, { throwOnError: true }) ?? initial();
         if (action === 'status') return state.active
-            ? 'Aether+ is active in **' + escapeMarkdown(guild.name) + '**. Server managers can customize branding, preview announcements, and save reusable templates with /plus.'
-            : 'This server uses Aether. Aether+ adds a custom server profile, branded announcements, and reusable templates. Access is granted by the Aether team.';
+            ? 'Aether+ is active in **' + escapeMarkdown(guild.name) + '**. Customize branding, save and preview announcements, or check staff activity with /plus briefing. Managers only.'
+            : 'This server uses Aether. Aether+ adds server branding, announcement templates, and private staff briefings. Run /plus purchase to join our support server and open a ticket.';
         if (!state.active) deny('This server needs Aether+ to use that command.');
         if (!interaction.memberPermissions?.has(P.ManageGuild)) deny('You need Manage Server to use this command.');
         if (action === 'history') return state.history.slice(0, 10)
             .map(h => '<t:' + Math.floor(h.at / 1000) + ':R> · ' + h.action + ' · <@' + h.actor + '>').join('\n') || 'No changes yet.';
         if (db.useFallback) invalid('Persistent storage is unavailable. Try again later.');
+        if (action === 'briefing') return staffBriefing(id, options.getInteger('days') ?? 7);
         const templates = Array.isArray(state.templates) ? state.templates : [];
         if (action === 'template-list') {
             if (!templates.length) return 'No templates yet. Use /plus template-save to create one.';

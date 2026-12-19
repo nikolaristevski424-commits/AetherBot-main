@@ -14,6 +14,7 @@ export default {
     data: new SlashCommandBuilder().setName('plus').setDescription('Manage this server’s Aether+ profile and announcements')
         .setContexts(0)
         .addSubcommand(s => s.setName('status').setDescription('Check this server’s Aether+ access'))
+        .addSubcommand(s => s.setName('purchase').setDescription('Learn how to open an Aether+ purchase ticket'))
         .addSubcommand(s => s.setName('customize').setDescription('Change the bot profile for this server · Manage Server')
             .addStringOption(o => o.setName('nickname').setDescription('Server nickname').setMinLength(1).setMaxLength(32))
             .addAttachmentOption(o => o.setName('logo').setDescription('Square PNG, JPG or WebP up to 2 MB'))
@@ -26,6 +27,9 @@ export default {
         .addSubcommand(s => templateName(s.setName('template-preview').setDescription('Privately preview a saved announcement · Manage Server')))
         .addSubcommand(s => templateName(s.setName('template-post').setDescription('Post a saved announcement in this channel without pings · Manage Server')))
         .addSubcommand(s => templateName(s.setName('template-delete').setDescription('Delete a saved announcement from this server · Manage Server')))
+        .addSubcommand(s => s.setName('briefing').setDescription('Get a private moderation and CAD activity summary · Manage Server')
+            .addIntegerOption(o => o.setName('days').setDescription('Reporting window (default: 7 days)')
+                .addChoices({ name: 'Last 7 days', value: 7 }, { name: 'Last 30 days', value: 30 })))
         .addSubcommand(s => s.setName('history').setDescription('See the last ten Aether+ changes in this server · Manage Server'))
         .addSubcommand(s => s.setName('reset').setDescription('Restore the default Aether+ nickname, avatar and color · Manage Server')),
 

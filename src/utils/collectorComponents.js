@@ -1,5 +1,6 @@
 /** Component custom IDs handled by ephemeral message collectors — skip global handlers. */
 const COLLECTOR_MANAGED_PREFIXES = [
+  'aether-quick-setup',
   'config_select',
   'config_wizard',
   'cmdaccess_',

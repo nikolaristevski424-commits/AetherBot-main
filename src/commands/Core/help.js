@@ -76,10 +76,10 @@ export async function createInitialHelpMenu(client) {
         color: 'primary',
         thumbnail: client.user?.displayAvatarURL?.({ size: 128 }),
         fields: [
-            { name: 'Set up a server', value: 'Start with `/configwizard`. Choose modules in `/commands dashboard`.' },
+            { name: 'Set up a server', value: 'Start with `/setup` in Discord. No DMs needed. Use `/configwizard` for advanced settings.' },
             { name: 'Dispatch a call', value: 'Open `/cad dashboard` or check current positions with `/cad map`.' },
             { name: 'Everyday shortcuts', value: '`/wallet balance` · `/earn daily` · `/lookup user` · `/ping`' },
-            { name: 'Aether+', value: 'Check this server’s access and branding with `/plus status`.' },
+            { name: 'Aether+', value: 'Check access with `/plus status`. To buy, use `/plus purchase` and open a support ticket.' },
         ],
     });
     embed.setFooter({ text: 'Availability depends on server settings and your Discord roles.' });
