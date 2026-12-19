@@ -12,7 +12,7 @@ const limit = 2 * 1024 * 1024;
 const key = id => 'aetherPlus:' + id;
 const invalid = message => { throw new AetherError('Aether+ request rejected', ErrorTypes.VALIDATION, message); };
 const deny = message => { throw new AetherError('Aether+ access denied', ErrorTypes.PERMISSION, message); };
-const profilePath = id => Routes.guildMember(id);
+const profileEditPath = id => Routes.guildMember(id);
 const initial = () => ({ active: false, history: [], templates: [], brandPresets: [] });
 const templateLimit = 12;
 const brandLimit = 8;
@@ -176,7 +176,7 @@ function throttle(state, action, ms) {
 
 async function patchProfile(client, id, body, actor) {
     try {
-        return await client.rest.patch(profilePath(id), { body, reason: 'Aether+ server profile managed by ' + actor });
+        return await client.rest.patch(profileEditPath(id), { body, reason: 'Aether+ server profile managed by ' + actor });
     } catch {
         // Discord errors may include the uploaded image in requestBody. Never log them.
         return null;
@@ -184,8 +184,10 @@ async function patchProfile(client, id, body, actor) {
 }
 
 async function currentProfile(client, id) {
-    try { return await client.rest.get(profilePath(id)); }
-    catch { invalid('Discord could not verify the bot profile in this server. Try again.'); }
+    const botId = client.user?.id;
+    if (!botId) throw Error('Aether is still connecting to Discord.');
+    // Discord accepts /members/@me for writes, but Get Guild Member requires a user ID.
+    return client.rest.get(Routes.guildMember(id, botId));
 }
 
 export async function managePlus(client, actor, id, action) {
@@ -201,7 +203,9 @@ export async function managePlus(client, actor, id, action) {
         if (action === 'grant') {
             if (state.active) return label + ' already has Aether+.';
             if (state.appliedAvatar || state.appliedNick) invalid('Retry revoke to finish restoring this profile before granting access again.');
-            const member = await currentProfile(client, id);
+            const member = await currentProfile(client, id).catch(() => {
+                invalid('Aether could not read its server profile. Check that Aether is still in the target server, then retry. No access or profile changes were made.');
+            });
             state = await save(id, { active: true, previousNick: member.nick ?? null,
                 grantedAt: Date.now(), history: state.history, templates: state.templates ?? [], brandPresets: state.brandPresets ?? [] }, actor, 'grant');
             const updated = await patchProfile(client, id, { nick: 'Aether+' }, actor);
@@ -334,7 +338,9 @@ export async function usePlus(interaction) {
         const body = {};
         if (nick) body.nick = nick;
         if (file || (reset && state.appliedAvatar)) {
-            const member = await currentProfile(client, id);
+            const member = await currentProfile(client, id).catch(() => {
+                invalid('Aether could not verify its current avatar. No profile changes were made. Try again shortly.');
+            });
             if (member.avatar && member.avatar !== state.appliedAvatar) invalid('A custom server avatar already exists. Clear it before replacing it.');
             body.avatar = file ? await prepareLogo(file) : null;
         }
