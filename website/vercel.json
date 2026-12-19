@@ -74,6 +74,30 @@
       "destination": "/api/page?page=features"
     },
     {
+      "source": "/apply/staff/",
+      "destination": "/api/page?page=apply-staff"
+    },
+    {
+      "source": "/apply/staff/index.html",
+      "destination": "/api/page?page=apply-staff"
+    },
+    {
+      "source": "/apply/moderator/",
+      "destination": "/api/page?page=apply-moderator"
+    },
+    {
+      "source": "/apply/moderator/index.html",
+      "destination": "/api/page?page=apply-moderator"
+    },
+    {
+      "source": "/apply/developer/",
+      "destination": "/api/page?page=apply-developer"
+    },
+    {
+      "source": "/apply/developer/index.html",
+      "destination": "/api/page?page=apply-developer"
+    },
+    {
       "source": "/apply/",
       "destination": "/api/page?page=apply"
     },

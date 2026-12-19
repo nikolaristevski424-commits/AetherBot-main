@@ -3,7 +3,7 @@ const roles = Object.freeze({staff:'Staff',developer:'Developer',moderator:'Mode
 export function draftApplication(role, answers) {
   if (!Object.hasOwn(roles, role)) throw new Error('Select an application role.');
   const fields = [
-    ['Discord username', 'username', 32],
+    ['Discord account display name', 'username', 80],
     ['Time zone and availability', 'timezone', 120],
     ['Relevant experience', 'experience', 500],
     ['Scenario response', 'scenario', 500],
@@ -11,7 +11,7 @@ export function draftApplication(role, answers) {
   const lines = ['Aether team application: ' + roles[role], ''];
   for (const [label, key, max] of fields) {
     const value = String(answers[key] ?? '').trim();
-    if (!value || value.length > max || (key === 'username' && value.length < 2)) {
+    if (!value || value.length > max) {
       throw new Error('Check the ' + label.toLowerCase() + ' field.');
     }
     lines.push(label + ':', value, '');

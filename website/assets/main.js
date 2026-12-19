@@ -2,6 +2,70 @@
 (() => {
   document.documentElement.classList.add('js');
   document.querySelectorAll('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
+  // Keep the guest link usable immediately, even when the session check fails.
+  const authLinks = [...document.querySelectorAll('a[data-auth-link], .site-header .nav-actions a[href^="/login/"]')].map(link => ({
+    link, children: [...link.childNodes], href: link.getAttribute('href'), label: link.getAttribute('aria-label'), title: link.getAttribute('title'),
+  }));
+  function showGuest({ link, children, href, label, title }) {
+    link.classList.remove('header-profile');
+    if (title === null) link.removeAttribute('title'); else link.setAttribute('title', title);
+    link.setAttribute('href', href || '/login/');
+    if (label === null) link.removeAttribute('aria-label'); else link.setAttribute('aria-label', label);
+    link.replaceChildren(...children);
+  }
+  function showProfile({ link }, user) {
+    const username = typeof user?.username === 'string'
+      ? user.username.replace(/[\p{Cc}\p{Cf}]/gu, '').trim() : '';
+    const displayName = Array.from(username).slice(0, 40).join('');
+    const fallback = document.createElement('span');
+    fallback.className = 'header-profile-initial';
+    fallback.textContent = Array.from(displayName)[0]?.toUpperCase() || '•';
+    const avatar = document.createElement('span');
+    avatar.className = 'header-profile-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.append(fallback);
+    const avatarMatch = typeof user?.avatar === 'string' && /^https:\/\/cdn\.discordapp\.com\/avatars\/(\d{17,20})\/[a-z0-9_]{1,96}\.(?:png|webp|jpe?g|gif)(?:\?size=(?:16|32|64|128|256|512|1024|2048|4096))?$/i.exec(user.avatar);
+    if (avatarMatch && avatarMatch[1] === user.id) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.referrerPolicy = 'no-referrer';
+      image.width = image.height = 22;
+      image.addEventListener('error', () => image.remove(), { once: true });
+      image.src = user.avatar;
+      avatar.append(image);
+    }
+    const label = document.createElement('span');
+    label.className = 'header-profile-label';
+    label.textContent = displayName || 'Your profile';
+    link.classList.add('header-profile');
+    link.setAttribute('href', '/profile/');
+    link.setAttribute('aria-label', displayName ? 'Your profile: ' + displayName : 'Your profile');
+    link.title = 'Your profile';
+    link.replaceChildren(avatar, label);
+  }
+  let authRequest;
+  const readSession = () => authRequest ??= fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then(response => response.ok ? response.json() : null).catch(() => null);
+  // Community pages already need the same account for their forms. Share this page’s request.
+  window.aetherWebsiteSession = readSession;
+  function refreshAuthLinks() {
+    if (!authLinks.length) return;
+    const request = readSession();
+    void request.then(session => {
+      if (request !== authRequest) return;
+      if (session?.authenticated === true && session.user && typeof session.user === 'object') {
+        authLinks.forEach(link => showProfile(link, session.user));
+      }
+    });
+  }
+  refreshAuthLinks();
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    // A restored page can predate sign-out. Don’t show a stale identity while checking again.
+    authRequest = undefined;
+    authLinks.forEach(showGuest);
+    refreshAuthLinks();
+  });
   const menu = document.querySelector('#menuToggle');
   const nav = document.querySelector('#siteNav');
   menu?.addEventListener('click', () => {

@@ -5,6 +5,7 @@ import { siteContent } from '../lib/site-content.js';
 import { escapeHtml, maintenanceFor, publicationId, publicationView } from '../lib/publishing.js';
 import { policyView } from '../lib/policy-view.js';
 import { staffScripts } from '../lib/staff-handbook.js';
+import { applicantRoutes, renderApplication } from '../lib/application-view.js';
 
 const pages = {
     home: '/', features: '/features/', commands: '/commands/', docs: '/docs/', faq: '/faq/', apply: '/apply/',
@@ -41,6 +42,16 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     const page = req.query?.page;
     if (req.method !== 'GET' && req.method !== 'HEAD') return message(res, 405, 'Method unavailable', 'Open this page using a browser.');
+    if (typeof page === 'string' && Object.hasOwn(applicantRoutes, page)) {
+        res.setHeader('X-Robots-Tag', 'noindex');
+        const account = session(req);
+        if (!account) {
+            res.setHeader('Location', '/login/?' + new URLSearchParams({ next: applicantRoutes[page] }));
+            res.statusCode = 302;
+            return res.end();
+        }
+        return res.end(req.method === 'HEAD' ? '' : renderApplication(page, account));
+    }
     if (typeof page !== 'string' || !Object.hasOwn(pages, page)) return message(res, 404, 'Page unavailable', 'That Aether page could not be found.');
     const detail = page === 'article' || page === 'incident';
     const id = detail && typeof req.query.id === 'string' && publicationId.test(req.query.id) ? req.query.id : null;

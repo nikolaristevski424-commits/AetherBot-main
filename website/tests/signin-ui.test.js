@@ -41,3 +41,15 @@ test('CAD handoff still returns through the website and unknown destinations fal
   assert.equal(invalid['#discordSignIn'].href, '/api/auth/login?next=%2Fdashboard%2F');
   assert.equal(invalid['#loginDestination'].hidden, true);
 });
+
+
+test('sign-in retains each application role instead of sending applicants to the dashboard', async () => {
+ for (const role of ['staff','moderator','developer']) {
+  const next='/apply/'+role+'/', query=new URLSearchParams({next});
+  const guest=await entry('?'+query);
+  assert.equal(guest['#discordSignIn'].href,'/api/auth/login?'+query);
+  assert.match(guest['#loginDestination'].textContent,/application/);
+  const signed=await entry('?'+query,true);
+  assert.equal(signed['#discordSignIn'].href,next);
+ }
+});

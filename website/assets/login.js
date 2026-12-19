@@ -13,6 +13,9 @@
     ['/owner/', 'Open owner panel'],
     ['/team/panel/', 'Open team panel'],
     ['/api/auth/cad/', 'Continue to CAD'],
+    ['/apply/staff/', 'Continue to the Staff application'],
+    ['/apply/moderator/', 'Continue to the Moderator application'],
+    ['/apply/developer/', 'Continue to the Developer application'],
   ]);
   const requested = query.get('next');
   const next = destinations.has(requested) ? requested : '/dashboard/';
