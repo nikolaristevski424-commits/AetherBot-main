@@ -1,6 +1,7 @@
 import { pgConfig } from '../../config/database/postgres.js';
 import { canonicalizeKey } from './keys.js';
 import { parseKey } from './keyParser.js';
+import { levelTimestampDate } from './levelTimestamp.js';
 
 /**
  * Marker version for the key-canonicalization migration. Bump this only if a new
@@ -101,7 +102,7 @@ async function migrateUserLevelFromTemp(client, legacyKey, value) {
             Number(payload?.xp) || 0,
             Number(payload?.level) || 0,
             Number(payload?.totalXp ?? payload?.total_xp) || 0,
-            Number(payload?.lastMessage ?? payload?.last_message) || 0,
+            levelTimestampDate(payload?.lastMessage ?? payload?.last_message),
             Number(payload?.rank) || 0,
         ],
     );
