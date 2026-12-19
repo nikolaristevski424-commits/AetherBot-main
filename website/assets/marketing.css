@@ -84,3 +84,13 @@
 }
 @media(max-width:470px){.product-features .features-catalog nav{grid-template-columns:1fr}.editor-index a i{display:none}.hero-scene-top,.hero-scene figcaption{padding:10px}.hero-scene-brand{top:10px;left:10px}.hero-scene-image{padding:10px}.hero-scene-event{padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){.hero-scene,.editor-index a,.front-feature,.feature-routes a{animation:none!important;transition:none!important}}
+
+
+/* Plan comparison and direct purchase links. */
+.plus-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.plus-comparison article{min-width:0;padding:clamp(18px,2.8vw,28px);border:1px solid var(--aether-edge);border-radius:14px;background:var(--aether-page)}
+.plus-comparison article+article{border-color:color-mix(in srgb,var(--aether-accent) 42%,var(--aether-edge));background:color-mix(in srgb,var(--aether-page) 94%,var(--aether-accent))}
+.plus-comparison h3{font:800 1.38rem/1.18 var(--aether-heading);margin:8px 0}
+.plus-comparison p{color:var(--aether-dim);line-height:1.6;margin:0}
+#buy-plus{scroll-margin-top:110px}
+@media(max-width:560px){.plus-comparison{grid-template-columns:1fr}}

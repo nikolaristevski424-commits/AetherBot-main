@@ -49,6 +49,52 @@ test('owner gate, maintenance response and stored message escaping', async t => 
     assert.equal((await request('home')).status, 404);
 });
 
+test('only authorized Aether staff can read the handbook in the team panel', async t => {
+    t.after(() => { globalThis.fetch = originalFetch; });
+    let access = 'member';
+    globalThis.fetch = async () => Response.json({ access });
+    const cookie = cookieNames.SESSION + '=' + seal({ userId: '51000000000000001', expiresAt: Date.now() + 60_000 });
+    const restricted = await request('team-panel', cookie);
+    assert.equal(restricted.status, 403);
+    assert.doesNotMatch(restricted.body, /What each team owns/);
+    access = 'staff';
+    const panel = await request('team-panel', cookie);
+    assert.equal(panel.status, 200);
+    assert.equal(panel.headers.get('Cache-Control'), 'no-store');
+    assert.match(panel.body, /Staff handbook/);
+    assert.match(panel.body, /href="\/staffhandbook\/"/);
+    assert.match(panel.body, /href="\/apply\/"/);
+});
+
+test('private handbook responds with the same no-store 404 when signed out, unapproved, or access cannot be verified', async t => {
+    t.after(() => { globalThis.fetch = originalFetch; delete process.env.AETHER_PRIVATE_STAFF_SCRIPTS; });
+    let access = null;
+    let offline = false;
+    globalThis.fetch = async () => offline ? Response.json({}, { status: 503 }) : Response.json({ access });
+    process.env.AETHER_PRIVATE_STAFF_SCRIPTS = JSON.stringify([{ title: 'Staff message', text: '<script>private sentinel</script>' }]);
+    const cookie = cookieNames.SESSION + '=' + seal({ userId: '51000000000000001', expiresAt: Date.now() + 60_000 });
+    const noSession = await request('staffhandbook');
+    assert.equal(noSession.status, 404);
+    assert.equal(noSession.headers.get('Location'), undefined);
+    assert.equal(noSession.headers.get('Cache-Control'), 'no-store');
+    assert.doesNotMatch(noSession.body, /private sentinel|Staff handbook/);
+    assert.equal((await request('staffhandbook', cookie)).body, noSession.body);
+    offline = true;
+    assert.equal((await request('staffhandbook', cookie)).body, noSession.body);
+    offline = false;
+    access = 'staff';
+    const allowed = await request('staffhandbook', cookie);
+    assert.equal(allowed.status, 200);
+    assert.equal(allowed.headers.get('X-Robots-Tag'), 'noindex');
+    assert.match(allowed.body, /What each team owns/);
+    assert.match(allowed.body, /&lt;script&gt;private sentinel&lt;\/script&gt;/);
+    assert.doesNotMatch(allowed.body, /<script>private sentinel/);
+    access = 'owner';
+    assert.equal((await request('staffhandbook', cookie)).status, 200);
+    access = null;
+    assert.equal((await request('staffhandbook', cookie)).status, 404);
+});
+
 test('publication rendering excludes drafts, escapes reports and preserves scoped maintenance', () => {
     const id = 'aabbccdd-1122-3344-5566-aabbccdd1122';
     const now = '2026-11-23T18:00:00.000Z';
@@ -76,7 +122,7 @@ test('policies render approved text, headings and HTTPS links without active mar
 
 test('Vercel rewrites the slash-ended page and explicit index path', () => {
     const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
-    for (const [slug, name] of [['protection', 'protection'], ['dashboard', 'dashboard'], ['team/panel', 'team-panel'], ['blog', 'blog'], ['status/incidents', 'incidents'], ['terms', 'terms'], ['privacy', 'privacy'], ['profile', 'profile'], ['community', 'community'], ['reviews', 'reviews']]) {
+    for (const [slug, name] of [['protection', 'protection'], ['dashboard', 'dashboard'], ['team/panel', 'team-panel'], ['staffhandbook', 'staffhandbook'], ['blog', 'blog'], ['status/incidents', 'incidents'], ['terms', 'terms'], ['privacy', 'privacy'], ['profile', 'profile'], ['community', 'community'], ['reviews', 'reviews']]) {
         for (const path of ['/' + slug + '/', '/' + slug + '/index.html']) {
             assert.ok(config.rewrites.some(rule => rule.source === path && rule.destination === '/api/page?page=' + name));
         }

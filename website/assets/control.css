@@ -46,3 +46,12 @@
 .control-grid[hidden]{display:none}
 
 .protection-preview{margin-bottom:1rem}.protection-preview-detail{min-height:6rem;border-left:3px solid #8d99ee;padding:.75rem 1rem;margin-top:1rem}.protection-preview button[aria-pressed=true]{background:#b5b8ff;color:#141733}
+
+.handbook-card{margin-block:0 1rem}
+.handbook-card details{border-top:1px solid #353a61;margin-top:.85rem}
+.handbook-card summary{cursor:pointer;color:#f3f1ff;font-weight:700;padding:.7rem 0}
+.handbook-card summary:focus-visible{outline:3px solid #b5b8ff;outline-offset:3px}
+.handbook-card dl{display:grid;gap:.38rem;margin:0 0 .8rem}
+.handbook-card dt{font-weight:700;color:#e9ebff}
+.handbook-card dd{margin:0 0 .5rem;color:#bbc3e4}
+.handbook-card a{color:#c4c6ff;text-decoration:underline}
