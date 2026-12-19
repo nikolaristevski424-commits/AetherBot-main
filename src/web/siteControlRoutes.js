@@ -1,4 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
+import { mountApplicationRoutes } from './siteApplicationRoutes.js';
 import { AutoModerationActionType, AutoModerationRuleEventType, AutoModerationRuleTriggerType, ChannelType, PermissionFlagsBits as P } from 'discord.js';
 import { isBotOwner } from '../config/bot.js';
 import { db } from '../utils/database.js';
@@ -7,7 +8,7 @@ import { Mutex } from '../utils/mutex.js';
 import { getSecurityConfig, getSecurityLog, protectionTypes, setProtection } from '../services/security/securityConfigService.js';
 import {
     auditSiteAction, checkedText, ControlError, discordId, isPrimaryOwner, maintenancePages,
-    publicSiteControl, readSiteControl, siteAccess, updateSiteControl,
+    publicSiteControl, readSiteControl, siteAccess, sitePermissions, publishingWorkspace, updateSiteControl, writePublishingAction,
 } from '../services/siteControlService.js';
 import { getProfile, saveProfile, personalCommunity, publicCommunity, publishPreset, saveReview, removeCommunityItem } from '../services/siteCommunityService.js';
 
@@ -72,6 +73,7 @@ async function mentionRule(guild, clientId) {
 }
 
 export function mountSiteControlRoutes(router, client) {
+    mountApplicationRoutes(router, { canReview: async id => (await sitePermissions(id)).permissions.reviews });
     const readLimit = limit(60_000, 36);
     const writeLimit = limit(60_000, 10);
     const sensitiveLimit = limit(60_000, 3);
@@ -83,7 +85,12 @@ export function mountSiteControlRoutes(router, client) {
         if (!ticket) throw new ControlError(409, 'CAD sign-in expired. Start again from CAD.');
         return response(res, { ticket });
     });
-    router.get('/site/access', readLimit, async (req, res) => response(res, { access: await siteAccess(req.siteUserId), primaryOwner: isPrimaryOwner(req.siteUserId) }));
+    router.get('/site/access', readLimit, async (req, res) => response(res, await sitePermissions(req.siteUserId)));
+    router.get('/site/publishing', readLimit, async (req, res) => response(res, await publishingWorkspace(req.siteUserId)));
+    router.post('/site/publishing', writeLimit, async (req, res) => {
+        await writePublishingAction(req.siteUserId, req.siteBody);
+        return response(res, { ok: true });
+    });
     router.get('/site/profile', readLimit, async (req, res) => response(res, await getProfile(req.siteUserId)));
     router.patch('/site/profile', writeLimit, async (req, res) => response(res, await saveProfile(req.siteUserId, req.siteBody)));
     router.get('/site/community', readLimit, async (req, res) => response(res, await personalCommunity(req.siteUserId)));

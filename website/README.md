@@ -76,6 +76,14 @@ The HMAC nonce cache assumes **one active Wispbyte bot process**. Multi-process 
 
 The Discord `/911`, `/cad`, `/cad mdt`, `/cad bolo`, and `/cad base` functionality continues to run on Wispbyte and uses the same backend records as the website. The new web map reads recent API snapshots (not continuous GPS). Every emergency screen is **for Roblox ER:LC roleplay only** and is not a real emergency service. Do not add real personal identities or sensitive records to the fictional MDT.
 
+## Staff workspace and recruitment
+
+- `/team/panel/` shows real staff activity and links that match the signed-in account’s access. `/staffhandbook/` remains roster-only.
+- The primary owner assigns review, publishing and page availability separately in `/owner/`. Roster-only staff do not automatically receive these permissions. Discord server moderation permissions do not grant Aether product staff access.
+- Applicants sign in at `/apply/`, submit to a private queue, and see the current status and any applicant-facing note. If the bot is unreachable, they can still use the private Discord ticket fallback. Reviewers use `/team/applications/`. An accepted application does not grant roster permissions.
+- `/team/publishing/` gives authorized staff access to drafts and individual page controls. Only the primary owner can change the whole-site maintenance state or manage the roster. Paused public pages return 404, and controls stay available to reopen them.
+- Deploy the website on Vercel and run the matching bot code on Wispbyte. Updating Vercel alone does not enable the new application and editorial bridge endpoints. No new credentials or SQL migration are required. The application queue stores Discord user IDs and responses in the existing persistent bot database. Completed entries stop appearing after 90 days and are purged on the next queue write.
+
 ## Tests
 
 From `website/`:

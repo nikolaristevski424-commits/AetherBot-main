@@ -167,11 +167,13 @@
             list.replaceChildren();
             for (const [id, item] of Object.entries(current.staff)) {
                 const row = node('div', '', 'control-row');
-                row.append(node('span', `${item.name} · ${item.title}`));
+                const grants = ['reviews', 'publishing', 'maintenance'].filter(key => item.access && item.permissions?.[key] === true);
+                row.append(node('span', `${item.name} · ${item.title} · ${item.access ? (grants.length ? 'Panel + ' + grants.join(', ') : 'Panel only') : 'No panel access'}`));
                 row.append(button('Edit', () => {
                     field(staffForm, 'userId').value = id;
                     for (const name of ['name', 'title']) field(staffForm, name).value = item[name];
                     for (const name of ['listed', 'access']) field(staffForm, name).checked = item[name];
+                    for (const key of ['reviews','publishing','maintenance']) field(staffForm, 'permission_' + key).checked = item.permissions?.[key] === true;
                     field(staffForm, 'name').focus();
                 }, notice), button('Remove', async () => {
                     if (!confirm(`Remove ${item.name} from the staff directory and revoke their panel access?`)) return;
@@ -282,6 +284,10 @@
                 let action = form.dataset.owner;
                 const fields = Object.fromEntries(new FormData(form));
                 for (const checkbox of form.querySelectorAll('[type="checkbox"]')) fields[checkbox.name] = checkbox.checked;
+                if (action === 'staff') {
+                    fields.permissions = Object.fromEntries(['reviews','publishing','maintenance'].map(key => [key, Boolean(fields.access && fields['permission_' + key])]));
+                    for (const key of ['reviews','publishing','maintenance']) delete fields['permission_' + key];
+                }
                 if (action === 'incident' && fields.id) action = 'incident_update';
                 if (fields.revision) fields.revision = Number(fields.revision);
                 if (action === 'maintenance' && fields.enabled && fields.page === 'all' && !current.maintenance.all

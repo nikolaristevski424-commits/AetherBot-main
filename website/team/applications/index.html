@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+  <title>Application queue | Aether Staff</title><link rel="icon" href="/assets/aether-mark.webp">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/control.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/staff-tools.css">
+  <script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/staff-tools.js"></script>
+</head>
+<body class="control staff-tools" data-staff-tool="reviews">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="control-header"><nav class="container control-nav" aria-label="Staff navigation"><a class="brand" href="/"><img src="/assets/aether-logo.webp" alt="Aether home" width="96" height="96"></a><a href="/team/panel/">Staff workspace</a><a href="/staffhandbook/#review">Review guide</a><a href="/profile/">Your profile</a></nav></header>
+  <main class="container control-main" id="main">
+    <header class="control-hero"><span class="staff-tool-kicker">AETHER OPERATIONS / RECRUITMENT</span><h1>Applications</h1><p>Read the submission, leave a clear decision, and keep applicant details inside this workspace.</p></header>
+    <p class="staff-tool-notice" role="status" id="staffToolNotice">Checking the recruitment queue…</p>
+    <div class="staff-tool-grid" id="staffToolRoot" hidden>
+      <section class="control-card">
+        <div class="staff-tool-head"><h2>Review queue</h2><button type="button" id="refreshApplications" class="btn btn-ghost btn-small">Refresh</button></div>
+        <div class="control-form">
+          <label>Role <select id="reviewRole"><option value="">All roles</option><option value="staff">Staff</option><option value="moderator">Moderator</option><option value="developer">Developer</option></select></label>
+          <label>Status <select id="reviewStatus"><option value="">All statuses</option><option value="submitted">Submitted</option><option value="under-review">Under review</option><option value="needs-follow-up">Needs follow-up</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
+        </div>
+        <div class="control-list staff-tool-list" id="applicationQueue"></div>
+      </section>
+      <section class="control-card">
+        <h2 id="selectedApplication">Select an application</h2>
+        <div id="applicationDetails"><p>Choose a submission to read it and record a decision.</p></div>
+        <form class="control-form" id="reviewApplication" hidden>
+          <label>Decision <select name="status" required><option value="under-review">Under review</option><option value="needs-follow-up">Needs follow-up</option><option value="accepted">Accepted</option><option value="declined">Declined</option></select></label>
+          <label>Note the applicant can see <textarea name="note" rows="4" maxlength="500" placeholder="Give one clear reason or next step."></textarea></label>
+          <p>Acceptance does not grant staff permissions. Only the primary owner can turn on access in the roster.</p>
+          <button class="btn btn-primary" type="submit">Save decision</button>
+        </form>
+      </section>
+    </div>
+  </main>
+</body></html>

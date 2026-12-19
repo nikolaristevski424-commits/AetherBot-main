@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+  <title>Publishing desk | Aether Staff</title><link rel="icon" href="/assets/aether-mark.webp">
+  <link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/control.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/staff-tools.css">
+  <script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/staff-tools.js"></script>
+</head>
+<body class="control staff-tools" data-staff-tool="publishing">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="control-header"><nav class="container control-nav" aria-label="Staff navigation"><a class="brand" href="/"><img src="/assets/aether-logo.webp" alt="Aether home" width="96" height="96"></a><a href="/team/panel/">Staff workspace</a><a href="/blog/">Public blog</a><a href="/status/">System status</a><a href="/profile/">Your profile</a></nav></header>
+  <main class="container control-main" id="main">
+    <header class="control-hero"><span class="staff-tool-kicker">AETHER OPERATIONS / EDITORIAL</span><h1>Publishing desk</h1><p>Draft public updates and control which pages are available. You’ll only see the tools the owner assigned to you.</p></header>
+    <p class="staff-tool-notice" role="status" id="staffToolNotice">Checking your publishing access…</p>
+    <div id="staffToolRoot" class="staff-tool-stack" hidden>
+      <section id="authoringTools" class="staff-tool-grid" hidden>
+        <div class="control-card">
+          <div class="staff-tool-head"><h2>Article editor</h2><button type="button" id="newStaffArticle" class="btn btn-ghost btn-small">New article</button></div>
+          <form class="control-form" id="staffArticle">
+            <input type="hidden" name="id"><input type="hidden" name="revision">
+            <label>Title<input name="title" maxlength="100" required></label>
+            <label>Summary<input name="summary" maxlength="280" required></label>
+            <label>Category<select name="category"><option value="product">Product update</option><option value="changelog">Changelog</option><option value="community">Community</option></select></label>
+            <label>Article<textarea name="text" rows="9" maxlength="5000" required></textarea></label>
+            <div class="control-actions"><button class="btn btn-ghost" type="submit" value="draft">Save draft</button><button class="btn btn-primary" type="submit" value="publish">Publish article</button></div>
+          </form>
+        </div>
+        <div class="control-card"><h2>Article library</h2><div class="control-list staff-tool-list" id="staffArticleList"></div></div>
+      </section>
+      <section id="availabilityTools" class="staff-tool-grid" hidden>
+        <div class="control-card">
+          <h2>Page availability</h2><p>Pause a page with a public explanation or reopen a page after verifying the fix. Staff sign-in and control pages still work.</p>
+          <form class="control-form" id="staffAvailability">
+            <label>Website page<select name="page" required></select></label>
+            <label>Public message<textarea name="message" maxlength="240" rows="3"></textarea></label>
+            <div class="control-actions"><button class="btn btn-ghost" type="submit" value="pause">Pause page</button><button class="btn btn-primary" type="submit" value="reopen">Reopen page</button></div>
+          </form>
+        </div>
+        <div class="control-card"><h2>Paused pages</h2><div id="staffPausedPages" class="control-list staff-tool-list"></div></div>
+      </section>
+    </div>
+  </main>
+</body></html>

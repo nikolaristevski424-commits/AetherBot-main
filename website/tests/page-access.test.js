@@ -95,6 +95,25 @@ test('private handbook responds with the same no-store 404 when signed out, unap
     assert.equal((await request('staffhandbook', cookie)).status, 404);
 });
 
+test('staff tools require their exact permissions and never expose form content to other roles', async t => {
+    t.after(() => { globalThis.fetch = originalFetch; });
+    const cookie = cookieNames.SESSION + '=' + seal({ userId: '51000000000000001', expiresAt: Date.now() + 60_000 });
+    let access = { access:'staff', permissions:{} };
+    globalThis.fetch = async () => Response.json(access);
+    for (const page of ['team-applications','team-publishing']) {
+        assert.equal((await request(page)).status,404);
+        assert.equal((await request(page,cookie)).status,404);
+    }
+    access.permissions.reviews = true;
+    assert.equal((await request('team-applications',cookie)).status,200);
+    assert.equal((await request('team-publishing',cookie)).status,404);
+    access.permissions = { maintenance:true };
+    assert.equal((await request('team-applications',cookie)).status,404);
+    assert.equal((await request('team-publishing',cookie)).status,200);
+    access.access = null;
+    assert.equal((await request('team-publishing',cookie)).status,404);
+});
+
 test('publication rendering excludes drafts, escapes reports and preserves scoped maintenance', () => {
     const id = 'aabbccdd-1122-3344-5566-aabbccdd1122';
     const now = '2026-11-23T18:00:00.000Z';
@@ -122,7 +141,7 @@ test('policies render approved text, headings and HTTPS links without active mar
 
 test('Vercel rewrites the slash-ended page and explicit index path', () => {
     const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
-    for (const [slug, name] of [['protection', 'protection'], ['dashboard', 'dashboard'], ['team/panel', 'team-panel'], ['staffhandbook', 'staffhandbook'], ['blog', 'blog'], ['status/incidents', 'incidents'], ['terms', 'terms'], ['privacy', 'privacy'], ['profile', 'profile'], ['community', 'community'], ['reviews', 'reviews']]) {
+    for (const [slug, name] of [['protection', 'protection'], ['dashboard', 'dashboard'], ['team/panel', 'team-panel'], ['staffhandbook', 'staffhandbook'], ['team/applications', 'team-applications'], ['team/publishing', 'team-publishing'], ['blog', 'blog'], ['status/incidents', 'incidents'], ['terms', 'terms'], ['privacy', 'privacy'], ['profile', 'profile'], ['community', 'community'], ['reviews', 'reviews']]) {
         for (const path of ['/' + slug + '/', '/' + slug + '/index.html']) {
             assert.ok(config.rewrites.some(rule => rule.source === path && rule.destination === '/api/page?page=' + name));
         }

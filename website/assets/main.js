@@ -48,23 +48,83 @@
     .then(response => response.ok ? response.json() : null).catch(() => null);
   // Community pages already need the same account for their forms. Share this page’s request.
   window.aetherWebsiteSession = readSession;
-  function refreshAuthLinks() {
-    if (!authLinks.length) return;
+  const capabilityNodes = [...document.querySelectorAll('[data-aether-capability]')];
+  let staffFooterNav, staffFooterShell;
+  function clearStaffFooter() {
+    staffFooterNav?.remove();
+    staffFooterShell?.remove();
+    staffFooterNav = staffFooterShell = undefined;
+    for (const node of capabilityNodes) node.hidden = true;
+  }
+  function showStaffFooter(access) {
+    if (!['staff', 'owner'].includes(access?.access) || !document.body) return;
+    const capabilities = {
+      handbook: true,
+      reviews: access.permissions?.reviews === true,
+      publishing: access.permissions?.publishing === true || access.permissions?.maintenance === true,
+      owner: access.access === 'owner' && access.primaryOwner === true,
+    };
+    for (const node of capabilityNodes) node.hidden = !Object.hasOwn(capabilities, node.dataset.aetherCapability) || !capabilities[node.dataset.aetherCapability];
+    const links = [['/team/panel/', 'Staff hub'], ['/staffhandbook/', 'Staff handbook']];
+    if (capabilities.reviews) links.push(['/team/applications/', 'Application review']);
+    if (capabilities.publishing) links.push(['/team/publishing/', 'Publishing / page controls']);
+    if (capabilities.owner) links.push(['/owner/', 'Owner console']);
+    const nav = document.createElement('nav');
+    nav.className = 'staff-footer-nav';
+    nav.setAttribute('aria-label', 'Aether staff tools');
+    const title = document.createElement('p');
+    title.className = 'staff-footer-title';
+    title.textContent = 'Staff tools';
+    const list = document.createElement('ul');
+    for (const [href, label] of links) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.setAttribute('href', href);
+      link.textContent = label;
+      if (window.location?.pathname === href) link.setAttribute('aria-current', 'page');
+      item.append(link);
+      list.append(item);
+    }
+    nav.append(title, list);
+    let footer = document.querySelector('footer.footer, footer');
+    if (!footer) {
+      footer = document.createElement('footer');
+      footer.className = 'footer staff-footer-shell';
+      const wrapper = document.createElement('div');
+      wrapper.className = 'container';
+      footer.append(wrapper);
+      document.body.append(footer);
+      staffFooterShell = footer;
+    }
+    const wrapper = footer.querySelector('.container') ?? footer;
+    const bottom = wrapper.querySelector('.footer-bottom');
+    if (bottom?.parentElement === wrapper) wrapper.insertBefore(nav, bottom);
+    else wrapper.append(nav);
+    staffFooterNav = nav;
+  }
+  function refreshAccount() {
+    if (!authLinks.length && !document.body) return;
     const request = readSession();
-    void request.then(session => {
+    void request.then(async session => {
       if (request !== authRequest) return;
       if (session?.authenticated === true && session.user && typeof session.user === 'object') {
         authLinks.forEach(link => showProfile(link, session.user));
+        if (!document.body) return;
+        const access = await fetch('/api/gateway?route=site%2Faccess', { credentials: 'same-origin', cache: 'no-store' })
+          .then(response => response.ok ? response.json() : null).catch(() => null);
+        if (request === authRequest) showStaffFooter(access);
       }
     });
   }
-  refreshAuthLinks();
+  clearStaffFooter();
+  refreshAccount();
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
     // A restored page can predate sign-out. Don’t show a stale identity while checking again.
     authRequest = undefined;
     authLinks.forEach(showGuest);
-    refreshAuthLinks();
+    clearStaffFooter();
+    refreshAccount();
   });
   const menu = document.querySelector('#menuToggle');
   const nav = document.querySelector('#siteNav');

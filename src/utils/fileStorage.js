@@ -30,6 +30,7 @@ const DATA_DIR = process.env.DATA_DIR
 const FLUSH_DELAY_MS = 250;
 
 function shardNameForKey(key) {
+    if (key === 'site:applications') return '_site_applications';
     const parts = String(key).split(':');
     if (parts[0] === 'guild' && parts[1]) {
         return `guild_${parts[1]}`;
@@ -53,7 +54,8 @@ class FileStorage {
         return path.join(this.dataDir, `${shardName}.json`);
     }
 
-    _ensureShardLoaded(shardName) {
+    _ensureShardLoaded(shardName, { throwOnError = false } = {}) {
+        throwOnError ||= shardName === '_site_applications';
         if (this.loadedShards.has(shardName)) {
             return this.shards.get(shardName);
         }
@@ -73,6 +75,7 @@ class FileStorage {
                 }
             }
         } catch (error) {
+            if (throwOnError) throw error;
             logger.error(`[FileStorage] Shard "${shardName}" failed to load (${error.message}); starting empty and backing up the bad file.`);
             try {
                 if (fs.existsSync(filePath)) {
@@ -116,7 +119,7 @@ class FileStorage {
         this.flushTimers.set(shardName, timer);
     }
 
-    _flushShard(shardName) {
+    _flushShard(shardName, { throwOnError = false } = {}) {
         const map = this.shards.get(shardName);
         if (!map) return;
 
@@ -133,10 +136,15 @@ class FileStorage {
         const tmpPath = `${filePath}.tmp-${process.pid}`;
 
         try {
-            fs.writeFileSync(tmpPath, JSON.stringify(out));
+            const opts = throwOnError || shardName === '_site_applications' ? { mode: 0o600, flush: true } : undefined;
+            fs.writeFileSync(tmpPath, JSON.stringify(out), opts);
             fs.renameSync(tmpPath, filePath);
             this.dirtyShards.delete(shardName);
         } catch (error) {
+            if (throwOnError) {
+                try { fs.rmSync(tmpPath, { force: true }); } catch { /* preserve original failure */ }
+                throw error;
+            }
             logger.error(`[FileStorage] Failed to write shard "${shardName}":`, error.message);
         }
     }
@@ -155,8 +163,8 @@ class FileStorage {
         }
     }
 
-    async get(key, defaultValue = null) {
-        const map = this._ensureShardLoaded(shardNameForKey(key));
+    async get(key, defaultValue = null, options = {}) {
+        const map = this._ensureShardLoaded(shardNameForKey(key), options);
 
         if (this._isExpired(key)) {
             map.delete(key);
@@ -182,6 +190,24 @@ class FileStorage {
 
         this._scheduleFlush(shardName);
         return true;
+    }
+
+    // Opt-in writes for requests that must never acknowledge an unflushed write.
+    async setDurably(key, value) {
+        const shardName = shardNameForKey(key);
+        const map = this._ensureShardLoaded(shardName, { throwOnError: true });
+        const had = map.has(key), old = map.get(key), expiry = this.expirationTimes.get(key);
+        map.set(key, value);
+        this.expirationTimes.delete(key);
+        try {
+            this._flushShard(shardName, { throwOnError: true });
+            return true;
+        } catch (error) {
+            if (had) map.set(key, old);
+            else map.delete(key);
+            if (expiry !== undefined) this.expirationTimes.set(key, expiry);
+            throw error;
+        }
     }
 
     async delete(key) {

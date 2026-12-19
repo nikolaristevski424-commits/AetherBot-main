@@ -1,0 +1,15 @@
+.staff-tools .control-main{padding-block:clamp(2rem,6vw,4rem)}
+.staff-tool-kicker{display:block;font-size:.71rem;font-weight:800;letter-spacing:.16em;color:#c2c7ff;margin-bottom:.8rem}
+.staff-tool-notice{border:1px solid #353a61;border-radius:.7rem;padding:.65rem .9rem;color:#e3e6ff;margin:0 0 1rem}
+.staff-tool-stack{display:grid;gap:1rem}
+.staff-tool-grid{display:grid;gap:1rem;grid-template-columns:minmax(18rem,.86fr) minmax(0,1.3fr);align-items:start}
+.staff-tool-grid[hidden],.staff-tool-stack[hidden],.staff-tools form[hidden]{display:none}
+.staff-tool-head{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
+.staff-tool-head h2{margin:0}
+.staff-tool-list button{justify-content:flex-start;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.staff-tool-list button[aria-pressed=true]{border-color:#aeadff;background:#333768;color:#fff}
+.staff-tool-answers{margin:.9rem 0}
+.staff-tool-answers dt{font-weight:710;color:#f1efff;margin-top:.78rem}
+.staff-tool-answers dd{margin:.25rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#bbc3e4}
+.staff-tools textarea{resize:vertical}
+@media(max-width:760px){.staff-tool-grid{grid-template-columns:minmax(0,1fr)}}

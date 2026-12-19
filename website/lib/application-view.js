@@ -19,7 +19,7 @@ export function renderApplication(page, account) {
 <meta name="theme-color" content="#101329"><meta name="robots" content="noindex,nofollow"><title>${name} Application | Aether</title>
 <link rel="icon" href="/assets/aether-mark.webp"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/applications.css">
-<script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/applications.js"></script>
+<script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/applications.js"></script><script type="module" src="/assets/application-intake.js"></script>
 </head><body class="application-workspace"><a class="skip" href="#main">Skip to your application</a>
 <header class="site-header"><div class="container nav-inner">
 <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
@@ -29,7 +29,7 @@ export function renderApplication(page, account) {
 <main class="container app-workspace" id="main">
   <a class="app-back" href="/apply/">← All roles</a>
   <div class="app-workspace-hero"><span class="app-eyebrow">TRACK ${role.number} <span>PRIVATE APPLICATION</span></span>
-    <h1>${name} application</h1><p>${escapeHtml(role.track)}. Draft your answers here, then share them with the team in a private Discord ticket.</p>
+    <h1>${name} application</h1><p>${escapeHtml(role.track)}. Write and review your answers here. Submit privately to Aether, or use a Discord ticket if the online queue is unavailable.</p>
   </div>
   <div class="app-columns">
    <form class="application-form app-sheet" data-role="${role.slug}" method="dialog" autocomplete="off" aria-labelledby="form-title">
@@ -52,17 +52,22 @@ export function renderApplication(page, account) {
     <p class="application-feedback" data-feedback role="status" aria-live="polite"></p>
     <div class="application-preview" data-preview hidden>
       <label for="draft">Application text</label><textarea id="draft" data-draft readonly rows="9"></textarea>
-      <div class="application-actions"><button type="button" data-copy class="btn btn-ghost">Copy application</button><a class="app-back" href="#send-application">Where to send it ↗</a></div>
+      <div class="application-actions">
+        <button type="button" data-send-application class="btn btn-primary" hidden>Submit application</button>
+        <button type="button" data-copy class="btn btn-ghost">Copy for a Discord ticket</button>
+      </div>
+      <p data-intake-feedback role="status"></p>
     </div>
     <noscript><p>To use preview and copy here, enable JavaScript. You can also write your answers separately and follow the ticket instructions.</p></noscript>
    </form>
    <aside class="app-side" id="send-application" aria-labelledby="send-title">
     <div class="app-account"><span class="app-account-icon" aria-hidden="true">✓</span><div><span>Signed in with Discord</span><strong>${username}</strong></div></div>
-    <section><span class="app-eyebrow">WHAT HAPPENS NEXT</span><h2 id="send-title">Send in a private ticket</h2>
+    <section id="application-submissions" hidden><span class="app-eyebrow">YOUR APPLICATIONS</span><h2>Status and reviewer notes</h2><div id="applicationMine" class="application-history"></div></section>
+    <section><span class="app-eyebrow">BACKUP: DISCORD TICKET</span><h2 id="send-title">Send in a private ticket</h2>
       <ol><li>Preview and copy your answers.</li><li>Join Aether Support. If there’s no button below, use <code>/aether support</code> in Discord.</li><li>Open a private application ticket and paste your draft.</li></ol>
       <a class="btn btn-ghost btn-small" data-support-link hidden>Join Aether Support ↗</a>
     </section>
-    <section><h2>Your draft stays here</h2><p>The website doesn’t send or save your answers. Copy them before closing this page, and leave contact details, passwords, and tokens out of your draft.</p></section>
+    <section><h2>Your draft stays here</h2><p>Your answers aren’t saved as you type. If you submit online, Aether stores your answers and Discord user ID in the restricted review queue. Only authorized reviewers can see them. Leave contact details, passwords, and tokens out of your draft.</p></section>
    </aside>
   </div>
 </main></body></html>`;
