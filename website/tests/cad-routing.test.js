@@ -25,7 +25,13 @@ test('accessible sign-in page distinguishes the two Discord OAuth sessions',()=>
  assert.match(html,/id="discordSignIn"/);
  assert.match(html,/https:\/\/aether\.wispbyte\.app\/cad\/auth\/login/);
  assert.match(html,/href="\/api\/auth\/login\?next=/);
- assert.match(html,/CAD uses a separate Discord sign-in/);
+ assert.match(html,/CAD has its own session and may use HQ/);
+ assert.match(html,/id="loginDestination" hidden/);
+ assert.equal((file('cad/index.html').match(/href="\/companion\/"/g)||[]).length,1);
+ const dispatch=file('../src/web/cad/index.html');
+ assert.match(dispatch,/href="\/cad\/auth\/login"/);
+ assert.match(dispatch,/href="https:\/\/aetherbot-hq\.vercel\.app\/status\/"/);
+ assert.doesNotMatch(dispatch,/href="\/cad\/auth\/config"/);
 });
 test('logo and animation use contained artwork and reduced-motion protection',()=>{
  const mark=file('assets/aether-ui.css');

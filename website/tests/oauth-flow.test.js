@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import login from '../api/auth/login.js';
 import callback from '../api/auth/callback.js';
-import { seal, cookieNames, session } from '../lib/auth.js';
+import { seal, unseal, cookieNames, session } from '../lib/auth.js';
 
 const keys=['AETHER_SITE_ORIGIN','AETHER_SESSION_SECRET','AETHER_DISCORD_CLIENT_ID','AETHER_DISCORD_CLIENT_SECRET'];
 const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
@@ -77,4 +77,29 @@ test('Successful callback preserves both cookies and does not expose OAuth token
   assert.ok(!JSON.stringify(cookies).includes('secret-token-only-on-server'));
   assert.equal(session({headers:{cookie:cookies[1]}})?.userId,'1528192052393808022');
  }finally{globalThis.fetch=original;}
+});
+
+test('Companion sign-in returns to the Companion and keeps its destination on cancellation', async () => {
+ const start=response(),host='aetherbot-hq.vercel.app';
+ login({method:'GET',headers:{host},query:{next:'/companion/'}},start);
+ const cookie=start.getHeader('set-cookie').split(';')[0];
+ const state=new URL(start.getHeader('location')).searchParams.get('state');
+ const cancelled=response();
+ await callback({method:'GET',query:{error:'access_denied'},headers:{cookie}},cancelled);
+ assert.equal(cancelled.getHeader('location'),'/login/?error=denied&next=%2Fcompanion%2F');
+ const original=globalThis.fetch;
+ globalThis.fetch=async url => url.endsWith('/oauth2/token')
+   ? Response.json({access_token:'test-token'})
+   : Response.json({id:'1528192052393808022',username:'TestUser'});
+ try {
+   const done=response();
+   await callback({method:'GET',query:{state,code:'test-code'},headers:{cookie}},done);
+   assert.equal(done.getHeader('location'),'/companion/');
+ } finally { globalThis.fetch=original; }
+ for(const next of ['/companion','/companion/?other=page','https://example.org/companion/']) {
+   const r=response();
+   login({method:'GET',headers:{host},query:{next}},r);
+   const packed=r.getHeader('set-cookie').split(';')[0].slice(cookieNames.STATE.length+1);
+   assert.equal(unseal(packed,'oauth').next,'/dashboard/');
+ }
 });
