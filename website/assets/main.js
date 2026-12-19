@@ -152,6 +152,11 @@
   });
   fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(config=>{
     if(!config)return;
+    if(config.supportUrl){
+      for(const a of document.querySelectorAll('[data-support-link]')){
+        a.href=config.supportUrl;a.hidden=false;
+      }
+    }
     for(const a of document.querySelectorAll('[data-invite]')){
       if(config.inviteUrl){a.href=config.inviteUrl;a.target='_blank';a.rel='noopener noreferrer';} else {a.href='/docs/';a.title='Bot invite URL will be available when its application ID is configured';}
     }

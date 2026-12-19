@@ -7,7 +7,7 @@ The [command directory](https://aetherbot-hq.vercel.app/commands/) lists 78 publ
 | Task | Command |
 | --- | --- |
 | Check latency or get help | `/ping`, `/aether support` |
-| Set up a server without DMs | `/setup` |
+| Set up a server without DMs | `/setup` (Beginner), `/setup mode:advanced` (access rules) |
 | Ask about buying Aether+ | `/plus purchase` |
 | Check server branding | `/plus status` |
 | Inspect a member or server | `/lookup user`, `/lookup server` |
@@ -23,7 +23,7 @@ An Aether developer listed in `OWNER_IDS` can use `/developers plus server:<serv
 
 Server managers can use `/plus customize` to set a server nickname, upload a still image up to 2 MB and set an announcement color. `/plus announce` posts in the current text channel. `/plus reset` restores Aether+ branding. `/plus history` shows ten recent changes. Access and up to 50 changes are stored by server ID. Revoke access before removing the bot to restore its earlier nickname. The bot’s global profile stays unchanged.
 
-Managers can use `/plus preview` to review a one-off branded announcement privately. Use `/plus template-save` to save up to 12 templates per server, `/plus template-list` to see their names, `/plus template-preview` to review one, and `/plus template-post` to post it in the current server text channel. Use `replace:true` to update a template or `/plus template-delete` to remove it. Templates use the server’s current branding and don’t ping anyone. Active Plus and Manage Server are required for the premium tools. Templates remain saved if access is paused. Use `/plus briefing days:7` or `days:30` for a private aggregate recap of retained moderation and CAD activity.
+Managers can use `/plus preview` to review a one-off branded announcement privately. Use `/plus template-save` to save up to 12 templates per server, `/plus template-list` to see their names, `/plus template-preview` to review one, and `/plus template-post` to post it in the current server text channel. Use `replace:true` to update a template or `/plus template-delete` to remove it. Templates use the server’s current branding and don’t ping anyone. Active Plus and Manage Server are required for the premium tools. Templates remain saved if access is paused. Use `/plus briefing` or `/plus briefing-export` with `days:7` or `days:30` for a private aggregate recap (or CSV) of retained moderation and CAD activity. Use `/plus brand-save` and `/plus brand-apply` to swap between up to eight saved nicknames and announcement colors without changing the server avatar.
 
 ### Music setup
 
@@ -129,6 +129,12 @@ Aether offers a complete suite of tools for Discord server management and commun
 </table>
 
 <a name="quick-setup"></a>
+
+## Set up a Discord server
+
+Run `/setup` and select a trusted moderator role and private audit channel. You can do either first, skip what you do not need, and reopen the private panel later. Nothing is sent in DMs.
+
+Run `/setup mode:advanced` to check the bot’s current Discord permissions, review separate CAD dispatch and ER:LC command roles, and enable or disable the Music, Economy, and Fun command categories. Review and confirm before changes are saved. These controls don’t edit Discord roles themselves. Use `/commands dashboard` for individual commands and `/configwizard` for the wider settings dashboard.
 
 ## Aether CAD Setup
 

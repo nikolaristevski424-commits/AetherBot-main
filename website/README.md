@@ -37,6 +37,8 @@ This is the **new website OAuth callback**. The old Wispbyte CAD OAuth callback 
 
 ## Vercel environment variables
 
+Optional: set `AETHER_SUPPORT_SERVER_URL` to the official HTTPS Discord invite to show a direct Join Aether Support button. Without it the page directs buyers to `/plus purchase` in Discord.
+
 ```
 AETHER_SITE_ORIGIN=https://aetherbot-hq.vercel.app
 AETHER_DISCORD_CLIENT_ID=<existing Aether application's public ID>
