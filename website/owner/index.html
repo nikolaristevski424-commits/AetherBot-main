@@ -103,7 +103,8 @@
           <label>Staff title<input name="title" maxlength="80" required></label>
           <label class="control-check"><input name="listed" type="checkbox"> Show on the public team page</label>
           <label class="control-check"><input name="access" type="checkbox"> Grant access to the Aether staff panel</label>
-          <fieldset><legend>Optional workspace permissions</legend>
+          <p id="ownerGrantReadiness" role="status">Checking delegated permission support…</p>
+          <fieldset id="ownerDelegatedGrants" hidden disabled><legend>Optional workspace permissions</legend>
             <p>Base staff access opens the workspace and handbook. Enable only the tools this person needs.</p>
             <label class="control-check"><input name="permission_reviews" type="checkbox"> Read and review applications</label>
             <label class="control-check"><input name="permission_publishing" type="checkbox"> Draft and publish blog posts</label>
