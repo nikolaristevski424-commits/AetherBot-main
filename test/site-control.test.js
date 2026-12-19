@@ -97,7 +97,7 @@ test('primary owner publishing keeps drafts private and preserves the incident t
     const draft = { action: 'article', title: 'Release notes', summary: 'A short update', text: '<script>Draft</script>', category: 'changelog', published: false };
     assert.equal((await signed(coOwner, route)).status, 403);
     assert.equal((await signed(coOwner, route, draft)).status, 403);
-    assert.deepEqual(await (await signed(coOwner, 'site/access')).json(), { access: 'owner', primaryOwner: false });
+    assert.deepEqual(await (await signed(coOwner, 'site/access')).json(), { access: 'owner', primaryOwner: false, permissions: { reviews:false, publishing:false, maintenance:false } });
     assert.equal((await signed(owner, route, draft)).status, 200);
     assert.deepEqual((await (await fetch(origin + '/public')).json()).articles, []);
     const created = (await (await signed(owner, route)).json()).articles[0];
@@ -114,6 +114,32 @@ test('primary owner publishing keeps drafts private and preserves the incident t
     assert.equal(content.articles[0].revision, undefined);
     assert.deepEqual(content.incidents[0].updates.map(item => item.phase), ['resolved', 'investigating']);
     assert.equal(content.maintenance['article:' + created.id].message, 'Scheduled update');
+});
+
+test('delegated article, page, and application permissions stay separate and are revoked immediately', async () => {
+    const { updateSiteControl } = await import('../src/services/siteControlService.js');
+    const staffer = '51000000000000019';
+    const base = { action:'staff', userId:staffer, name:'Editor', title:'Test staff', listed:false, access:true };
+    const article = { action:'article', title:'Editorial draft', summary:'Workflow test', text:'Testing a private draft.', category:'product', published:false };
+    await updateSiteControl(owner,{...base,permissions:{publishing:true}});
+    assert.equal((await signed(staffer,'site/publishing')).status,200);
+    assert.equal((await signed(staffer,'site/publishing',article)).status,200);
+    assert.equal((await signed(staffer,'site/publishing',{action:'maintenance',page:'apply',enabled:true})).status,403);
+    assert.equal((await signed(staffer,'applications/review')).status,403);
+    assert.equal((await signed(staffer,'owner/site')).status,403);
+    await updateSiteControl(owner,{...base,permissions:{maintenance:true,reviews:true}});
+    const result = await (await signed(staffer,'site/publishing')).json();
+    assert.equal(result.articles.length,0);
+    assert.ok(result.pages.includes('apply'));
+    assert.ok(!result.pages.includes('all'));
+    assert.equal((await signed(staffer,'site/publishing',article)).status,403);
+    assert.equal((await signed(staffer,'site/publishing',{action:'maintenance',page:'all',enabled:true})).status,403);
+    assert.equal((await signed(staffer,'site/publishing',{action:'maintenance',page:'apply',enabled:true,message:'Recruitment paused'})).status,200);
+    assert.equal((await signed(staffer,'applications/review')).status,200);
+    assert.equal((await signed(staffer,'site/publishing',{action:'maintenance',page:'apply',enabled:false})).status,200);
+    await updateSiteControl(owner,{...base,access:false});
+    assert.equal((await signed(staffer,'applications/review')).status,403);
+    assert.equal((await signed(staffer,'site/publishing')).status,403);
 });
 
 test('policy drafts are private until published and stale writes are rejected', async () => {

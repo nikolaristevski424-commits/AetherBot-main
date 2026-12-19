@@ -53,7 +53,7 @@ test('direct and rewritten form URLs enforce a private Discord session and retur
         assert.equal(signedIn.body.includes('data-field="portfolio"'), role==='developer');
         assert.match(signedIn.body,/&lt;Tester &quot;A&quot;&gt;/);
         assert.doesNotMatch(signedIn.body, /<Tester|1528192052393808022/);
-        assert.match(signedIn.body,/The website doesn’t send or save your answers/);
+        assert.match(signedIn.body,/Your answers aren’t saved as you type/);
         assert.match(signedIn.body,/<code>\/aether support<\/code>/);
         assert.equal((await route(next,cookie,'HEAD')).body,'');
         assert.equal((await route(next,cookie,'POST')).statusCode,405);
@@ -75,7 +75,7 @@ test('all role drafts carry the selected role and only supported fields', () => 
     assert.throws(() => draftApplication('__proto__', fields), /application role/);
 });
 
-test('form assets are local, avoid persistence or network submission, and respond to mobile widths', () => {
+test('draft preview does not persist answers and online submission is an explicit, authenticated step', () => {
     const script = read('assets/applications.js');
     const css = read('assets/applications.css');
     assert.doesNotMatch(script, /\b(fetch|localStorage|sessionStorage|sendBeacon|XMLHttpRequest)\b/);
@@ -83,4 +83,8 @@ test('form assets are local, avoid persistence or network submission, and respon
     assert.match(script, /navigator\.clipboard\.writeText\(draft\.value\)/);
     assert.match(script, /draft\.select\(\)/);
     assert.match(css, /@media\(max-width:620px\)/);
+    const intake = read('assets/application-intake.js');
+    assert.match(intake, /window\.confirm/);
+    assert.match(intake, /applications%2Fmine/);
+    assert.doesNotMatch(intake, /localStorage|sessionStorage|sendBeacon/);
 });

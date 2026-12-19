@@ -4,7 +4,7 @@ import { Mutex } from '../utils/mutex.js';
 import { getBotOwners, isBotOwner } from '../config/bot.js';
 
 const key = 'site:control';
-export const maintenancePages = ['all', 'home', 'features', 'commands', 'docs', 'faq', 'status', 'incidents', 'staff', 'team', 'team-panel', 'blog', 'devlog', 'protection', 'dashboard', 'profile', 'community', 'reviews', 'companion', 'cad', 'privacy', 'terms'];
+export const maintenancePages = ['all', 'home', 'features', 'commands', 'docs', 'faq', 'status', 'incidents', 'staff', 'team', 'team-panel', 'blog', 'devlog', 'protection', 'dashboard', 'profile', 'community', 'reviews', 'companion', 'cad', 'privacy', 'terms', 'apply'];
 export const statusValues = ['automatic', 'operational', 'degraded', 'maintenance', 'offline'];
 export const discordId = /^\d{17,20}$/;
 const publicationId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -66,6 +66,47 @@ export async function siteAccess(userId) {
     if (isBotOwner(userId)) return 'owner';
     const state = await readSiteControl();
     return state.staff[userId]?.access === true ? 'staff' : null;
+}
+
+const delegatedActions = Object.freeze({ article: 'publishing', publish: 'publishing', maintenance: 'maintenance' });
+const delegatedPages = maintenancePages.filter(page => page !== 'all' && page !== 'team-panel');
+const permissionNames = Object.freeze(['reviews', 'publishing', 'maintenance']);
+
+export async function sitePermissions(userId) {
+    const primaryOwner = isPrimaryOwner(userId);
+    if (primaryOwner) return { access: 'owner', primaryOwner, permissions: { reviews: true, publishing: true, maintenance: true } };
+    const state = await readSiteControl();
+    const staff = state.staff[userId];
+    const approved = staff?.access === true;
+    return {
+        access: isBotOwner(userId) ? 'owner' : approved ? 'staff' : null,
+        primaryOwner,
+        permissions: Object.fromEntries(permissionNames.map(key => [key, approved && staff.permissions?.[key] === true])),
+    };
+}
+
+export async function publishingWorkspace(userId) {
+    const { primaryOwner, permissions } = await sitePermissions(userId);
+    if (!permissions.publishing && !permissions.maintenance) throw new ControlError(403, 'Publishing or page controls must be granted by the owner.');
+    const state = await readSiteControl();
+    const pages = primaryOwner ? maintenancePages : delegatedPages;
+    return {
+        permissions,
+        articles: permissions.publishing ? state.articles : [],
+        pages: permissions.maintenance ? pages : [],
+        maintenance: permissions.maintenance ? Object.fromEntries(Object.entries(state.maintenance).filter(([key]) => pages.includes(key))) : {},
+    };
+}
+
+export async function writePublishingAction(userId, body) {
+    const capability = Object.hasOwn(delegatedActions, body?.action) ? delegatedActions[body.action] : null;
+    const { primaryOwner, permissions } = await sitePermissions(userId);
+    if (!capability || !permissions[capability]) throw new ControlError(403, 'This action is not available to your staff account.');
+    const pages = primaryOwner ? maintenancePages : delegatedPages;
+    if (capability === 'maintenance' && !pages.includes(body.page)) {
+        throw new ControlError(403, 'This page is managed in the Primary Owner Control Center.');
+    }
+    return updateSiteControl(userId, body);
 }
 
 function writeSiteControl(userId, action, target, update) {
@@ -165,10 +206,16 @@ export async function updateSiteControl(userId, body) {
             if (typeof body.userId !== 'string' || !discordId.test(body.userId) || typeof body.listed !== 'boolean' || typeof body.access !== 'boolean') {
                 throw new ControlError(400, 'Enter a valid Discord user ID and staff options.');
             }
+            const providedPermissions = body.permissions;
+            if (providedPermissions !== undefined && (!providedPermissions || typeof providedPermissions !== 'object' ||
+                Array.isArray(providedPermissions) || Object.keys(providedPermissions).some(key => !permissionNames.includes(key) || typeof providedPermissions[key] !== 'boolean'))) {
+                throw new ControlError(400, 'Choose valid delegated staff permissions.');
+            }
             const member = { name: checkedText(body.name, 80), title: checkedText(body.title, 80), listed: body.listed, access: body.access };
             return writeSiteControl(userId, 'staff.update', body.userId, state => {
                 if (!state.staff[body.userId] && Object.keys(state.staff).length >= 100) throw new ControlError(409, 'The staff roster is full.');
-                state.staff[body.userId] = member;
+                const grants = providedPermissions ?? state.staff[body.userId]?.permissions ?? {};
+                state.staff[body.userId] = { ...member, permissions: Object.fromEntries(permissionNames.map(key => [key, body.access && grants[key] === true])) };
             });
         }
         case 'remove_staff':

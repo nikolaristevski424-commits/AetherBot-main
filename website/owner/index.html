@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/control.css">
   <link rel="stylesheet" href="/assets/aether-ui.css">
+  <script defer src="/assets/main.js"></script>
   <script defer src="/assets/control.js"></script>
   <script defer src="/assets/theme.js"></script>
 </head>
@@ -17,15 +18,15 @@
   <header class="control-header">
     <nav class="container control-nav" aria-label="Main navigation">
       <a class="brand" href="/"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
-      <a href="/blog/">Public blog</a><a href="/status/">System status</a><a href="/dashboard/">Dashboard</a>
+      <a href="/team/panel/">Staff workspace</a><a href="/blog/">Public blog</a><a href="/status/">System status</a><a href="/dashboard/">Dashboard</a>
     </nav>
   </header>
   <main class="container control-main" id="main">
-    <header class="control-hero"><h1>Primary Owner Control Center</h1><p>Publish updates, communicate outages, and manage page availability.</p></header>
+    <header class="control-hero"><h1>Primary Owner Control Center</h1><p>Manage the staff roster, assign specific permissions, and control the public site.</p></header>
     <p role="status" id="controlNotice">Loading owner controls…</p>
     <div id="ownerPanel" hidden>
       <nav class="owner-section-nav" aria-label="Owner workspace">
-        <a href="#ownerBlog">Blog</a><a href="#ownerIncidents">Incidents</a><a href="#ownerMaintenance">Maintenance</a><a href="#ownerPolicies">Terms and privacy</a><a href="#ownerOperations">Bot and staff</a>
+        <a href="#ownerBlog">Blog</a><a href="#ownerIncidents">Incidents</a><a href="#ownerMaintenance">Maintenance</a><a href="#ownerPolicies">Terms and privacy</a><a href="#ownerOperations">Bot and staff</a><a href="/team/applications/" data-aether-capability="reviews" hidden>Application queue</a><a href="/team/publishing/" data-aether-capability="publishing" hidden>Publishing desk</a>
       </nav>
       <section class="owner-workspace" id="ownerBlog" aria-labelledby="articleEditorTitle">
         <div class="control-card">
@@ -102,7 +103,13 @@
           <label>Staff title<input name="title" maxlength="80" required></label>
           <label class="control-check"><input name="listed" type="checkbox"> Show on the public team page</label>
           <label class="control-check"><input name="access" type="checkbox"> Grant access to the Aether staff panel</label>
-          <button class="btn btn-primary">Save staff member</button>
+          <p id="ownerGrantReadiness" role="status">Checking delegated permission support…</p>
+          <fieldset id="ownerDelegatedGrants" hidden disabled><legend>Optional workspace permissions</legend>
+            <p>Base staff access opens the workspace and handbook. Enable only the tools this person needs.</p>
+            <label class="control-check"><input name="permission_reviews" type="checkbox"> Read and review applications</label>
+            <label class="control-check"><input name="permission_publishing" type="checkbox"> Draft and publish blog posts</label>
+            <label class="control-check"><input name="permission_maintenance" type="checkbox"> Pause and reopen individual site pages</label>
+          </fieldset><button class="btn btn-primary" type="submit">Save staff member</button>
         </form>
         <div id="ownerStaff" class="control-list"></div>
       </section>

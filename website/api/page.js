@@ -10,7 +10,7 @@ import { applicantRoutes, renderApplication } from '../lib/application-view.js';
 const pages = {
     home: '/', features: '/features/', commands: '/commands/', docs: '/docs/', faq: '/faq/', apply: '/apply/',
     status: '/status/', staff: '/staff/', team: '/team/', devlog: '/devlog/', protection: '/protection/',
-    dashboard: '/dashboard/', companion: '/companion/', cad: '/cad/', owner: '/owner/', 'team-panel': '/team/panel/', staffhandbook: '/staffhandbook/',
+    dashboard: '/dashboard/', companion: '/companion/', cad: '/cad/', owner: '/owner/', 'team-panel': '/team/panel/', staffhandbook: '/staffhandbook/', 'team-applications': '/team/applications/', 'team-publishing': '/team/publishing/',
     blog: '/blog/', article: '/blog/', incidents: '/status/incidents/', incident: '/status/incidents/',
     privacy: '/privacy/', terms: '/terms/', profile: '/profile/', community: '/community/', reviews: '/reviews/',
 };
@@ -50,18 +50,22 @@ export default async function handler(req, res) {
             res.statusCode = 302;
             return res.end();
         }
+        const unavailable = maintenanceFor(await siteContent(), 'apply');
+        if (unavailable) return message(res, 404, 'Down for maintenance', unavailable.message || 'Applications will be available again after maintenance.');
         return res.end(req.method === 'HEAD' ? '' : renderApplication(page, account));
     }
     if (typeof page !== 'string' || !Object.hasOwn(pages, page)) return message(res, 404, 'Page unavailable', 'That Aether page could not be found.');
     const detail = page === 'article' || page === 'incident';
     const id = detail && typeof req.query.id === 'string' && publicationId.test(req.query.id) ? req.query.id : null;
     if (detail && !id) return message(res, 404, 'Report unavailable', 'That Aether page could not be found.');
-    if (page === 'staffhandbook') {
+    if (['staffhandbook', 'team-applications', 'team-publishing'].includes(page)) {
         const user = session(req);
         const access = user ? await verifiedAccess(user.userId) : null;
-        if (!access || !['owner', 'staff'].includes(access.access)) {
-            return message(res, 404, 'Page unavailable', 'That Aether page could not be found.');
-        }
+        const staff = access && ['owner', 'staff'].includes(access.access);
+        const allowed = staff && (page === 'staffhandbook' ||
+            (page === 'team-applications' && access.permissions?.reviews === true) ||
+            (page === 'team-publishing' && (access.permissions?.publishing === true || access.permissions?.maintenance === true)));
+        if (!allowed) return message(res, 404, 'Page unavailable', 'That Aether page could not be found.');
         res.setHeader('X-Robots-Tag', 'noindex');
     }
     if (privatePages.has(page)) {
@@ -79,7 +83,7 @@ export default async function handler(req, res) {
             }
         }
     }
-    const content = page === 'owner' || page === 'team-panel' || page === 'staffhandbook' ? null : await siteContent();
+    const content = ['owner','team-panel','staffhandbook','team-applications','team-publishing'].includes(page) ? null : await siteContent();
     const maintenance = maintenanceFor(content, page, id);
     if (maintenance) return message(res, 404, 'Down for maintenance', maintenance.message || 'This page will be available again after maintenance.');
     try {

@@ -71,6 +71,9 @@
         const statusForm = formFor('owner', 'status');
         const maintenanceForm = formFor('owner', 'maintenance');
         const staffForm = formFor('owner', 'staff');
+        const grants = byId('ownerDelegatedGrants');
+        const grantNotice = byId('ownerGrantReadiness');
+        const hasDelegatedAccess = data => ['reviews','publishing','maintenance'].every(key => typeof data?.permissions?.[key] === 'boolean');
         const articleForm = formFor('owner', 'article');
         const incidentForm = formFor('owner', 'incident');
         const policyForm = formFor('owner', 'policy');
@@ -167,11 +170,13 @@
             list.replaceChildren();
             for (const [id, item] of Object.entries(current.staff)) {
                 const row = node('div', '', 'control-row');
-                row.append(node('span', `${item.name} · ${item.title}`));
+                const grants = ['reviews', 'publishing', 'maintenance'].filter(key => item.access && item.permissions?.[key] === true);
+                row.append(node('span', `${item.name} · ${item.title} · ${item.access ? (grants.length ? 'Panel + ' + grants.join(', ') : 'Panel only') : 'No panel access'}`));
                 row.append(button('Edit', () => {
                     field(staffForm, 'userId').value = id;
                     for (const name of ['name', 'title']) field(staffForm, name).value = item[name];
                     for (const name of ['listed', 'access']) field(staffForm, name).checked = item[name];
+                    for (const key of ['reviews','publishing','maintenance']) field(staffForm, 'permission_' + key).checked = item.permissions?.[key] === true;
                     field(staffForm, 'name').focus();
                 }, notice), button('Remove', async () => {
                     if (!confirm(`Remove ${item.name} from the staff directory and revoke their panel access?`)) return;
@@ -269,6 +274,14 @@
             await loadSite();
             panel.hidden = false;
             notice.textContent = '';
+            void gate('site/access').then(data => {
+                const ready = hasDelegatedAccess(data);
+                grants.hidden = grants.disabled = !ready;
+                grantNotice.hidden = ready;
+                if (!ready) grantNotice.textContent = 'The connected bot is running an older build. Restart it on the latest version to manage delegated permissions.';
+            }).catch(() => {
+                grantNotice.textContent = 'Delegated permissions could not be verified. Existing roster access can still be managed.';
+            });
             void loadGuilds();
         } catch (error) { notice.textContent = error.message; }
         byId('maintenancePages').addEventListener('change', showMaintenance);
@@ -282,6 +295,10 @@
                 let action = form.dataset.owner;
                 const fields = Object.fromEntries(new FormData(form));
                 for (const checkbox of form.querySelectorAll('[type="checkbox"]')) fields[checkbox.name] = checkbox.checked;
+                if (action === 'staff') {
+                    if (!grants.disabled) fields.permissions = Object.fromEntries(['reviews','publishing','maintenance'].map(key => [key, Boolean(fields.access && fields['permission_' + key])]));
+                    for (const key of ['reviews','publishing','maintenance']) delete fields['permission_' + key];
+                }
                 if (action === 'incident' && fields.id) action = 'incident_update';
                 if (fields.revision) fields.revision = Number(fields.revision);
                 if (action === 'maintenance' && fields.enabled && fields.page === 'all' && !current.maintenance.all

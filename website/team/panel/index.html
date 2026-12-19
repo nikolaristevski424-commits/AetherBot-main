@@ -3,29 +3,76 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101329">
-  <title>Aether staff panel | Aether</title>
+  <meta name="theme-color" content="#181327">
+  <meta name="robots" content="noindex">
+  <title>Aether staff workspace | Aether</title>
   <link rel="icon" href="/assets/aether-mark.webp">
   <link rel="stylesheet" href="/assets/site.css">
   <link rel="stylesheet" href="/assets/control.css">
+  <link rel="stylesheet" href="/assets/aether-ui.css">
+  <link rel="stylesheet" href="/assets/staff-hub.css">
+  <script defer src="/assets/main.js"></script>
   <script defer src="/assets/control.js"></script>
-<link rel="stylesheet" href="/assets/aether-ui.css">
   <script defer src="/assets/theme.js"></script>
 </head>
-<body class="control ">
+<body class="control staff-hub">
   <a class="skip" href="#main">Skip to content</a>
-  <header class="control-header"><nav class="container control-nav" aria-label="Main navigation">
-    <a class="brand" href="/"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
-    <a href="/protection/">Protection</a><a href="/devlog/">Devlog</a><a href="/team/">Team</a><a href="/status/">Status</a><a href="/dashboard/">Dashboard</a>
+  <header class="control-header"><nav class="container control-nav" aria-label="Staff workspace navigation">
+    <a class="brand" href="/"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether" width="96" height="96"></span></a>
+    <a href="/team/panel/" aria-current="page">Workspace</a><a href="/team/">Team</a><a href="/status/">Status</a><a href="/dashboard/">Dashboard</a>
   </nav></header>
-  <main class="container control-main" id="main">
-    <div class="control-hero"><h1>Aether staff panel</h1><p>Review Aether’s published updates and recent website activity.</p></div>
-    <section class="control-card handbook-card" id="handbook" aria-labelledby="handbook-title">
-      <h2 id="handbook-title">Staff handbook</h2>
-      <p>What each team owns, how to hand off a ticket, and how to review applicants. Actual permissions always take precedence over this guide.</p>
-      <div class="control-actions"><a class="btn btn-primary" href="/staffhandbook/">Open staff handbook ↗</a><a class="btn btn-ghost" href="/apply/">Applications</a></div>
+  <main class="container control-main hub-main" id="main">
+    <section class="hub-hero" aria-labelledby="hub-title">
+      <div>
+        <span class="hub-overline"><i></i> AETHER / TEAM WORKSPACE</span>
+        <h1 id="hub-title">Staff workspace</h1>
+        <p>Review applications, find the right staff procedure, and publish updates from the tools your role can access.</p>
+        <a class="hub-jump" href="#workspace-tools">Browse workspace tools <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hub-access-note">
+        <span class="hub-access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3 5 6v5c0 4.2 2.5 7.6 7 10 4.5-2.4 7-5.8 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <div><span class="hub-overline">TEAM-ONLY ACCESS</span><h2>Tools follow your role.</h2><p>If a tool you need doesn’t appear, ask the team lead to check your access.</p></div>
+      </div>
     </section>
-    <section class="control-card"><h2>Recent activity</h2><div id="teamActivity" class="control-list" role="status">Loading staff activity…</div></section>
+
+    <section class="hub-tools" id="workspace-tools" aria-labelledby="hub-tools-title">
+      <header class="hub-section-heading"><div><span class="hub-overline">QUICK ACCESS</span><h2 id="hub-tools-title">Workspace tools</h2></div><a class="hub-secondary" href="/apply/">Public applications page <span aria-hidden="true">↗</span></a></header>
+      <div class="hub-tool-grid">
+        <a class="hub-tool hub-tool-reviews" href="/team/applications/" data-aether-capability="reviews" hidden>
+          <span class="hub-tool-top"><span class="hub-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2m-6 7h6m-6 4h4"/></svg></span><span>RECRUITMENT</span></span>
+          <h3>Application reviews</h3><p>Open the private review queue and work through applicant submissions.</p>
+          <span class="hub-tool-action">Open reviews <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="hub-tool hub-tool-handbook" id="handbook" href="/staffhandbook/" data-aether-capability="handbook" hidden>
+          <span class="hub-tool-top"><span class="hub-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 6c-2.2-1.8-4.8-2.4-8-1.7v14c3.2-.7 5.8-.1 8 1.7 2.2-1.8 4.8-2.4 8-1.7v-14c-3.2-.7-5.8-.1-8 1.7Zm0 0v14"/></svg></span><span>PROCEDURES</span></span>
+          <h3>Staff handbook</h3><p>What each team owns, how to hand off a ticket, and how to review applicants.</p>
+          <span class="hub-tool-action">Read the handbook <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="hub-tool hub-tool-publishing" href="/team/publishing/" data-aether-capability="publishing" hidden>
+          <span class="hub-tool-top"><span class="hub-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M13 5H5v15h15v-8m-9 2 1-4 7-7 3 3-7 7-4 1Z"/></svg></span><span>COMMUNICATIONS</span></span>
+          <h3>Publishing</h3><p>Draft and publish blog updates, or manage page availability if permitted.</p>
+          <span class="hub-tool-action">Open publishing <span aria-hidden="true">↗</span></span>
+        </a>
+        <a class="hub-tool hub-tool-owner" href="/owner/" data-aether-capability="owner" hidden>
+          <span class="hub-tool-top"><span class="hub-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="8" cy="12" r="4"/><path d="M12 12h8m-3 0v3m3-3v2"/></svg></span><span>PRIMARY OWNER</span></span>
+          <h3>Owner controls</h3><p>Manage administrative settings and staff access from the owner panel.</p>
+          <span class="hub-tool-action">Open owner panel <span aria-hidden="true">↗</span></span>
+        </a>
+        <p class="hub-tools-empty">Tools appear here when Aether can verify your access.</p>
+      </div>
+    </section>
+
+    <section class="control-card hub-activity" aria-labelledby="hub-activity-title">
+      <header class="hub-section-heading"><div><span class="hub-overline">WEBSITE ACTIVITY</span><h2 id="hub-activity-title">Recent activity</h2></div><a class="hub-secondary" href="/status/">View service status <span aria-hidden="true">↗</span></a></header>
+      <div id="teamActivity" class="control-list" role="status">Loading staff activity…</div>
+    </section>
   </main>
+  <footer class="hub-footer">
+    <div class="container">
+      <nav class="hub-footer-account" aria-label="Staff workspace account">
+        <span>Aether staff workspace</span><a href="/profile/" data-auth-link>Your profile</a><a href="/">Aether HQ ↗</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

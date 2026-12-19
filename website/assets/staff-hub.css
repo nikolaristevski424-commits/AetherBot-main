@@ -1,0 +1,61 @@
+/* The internal Aether workspace, separate from Discord guild staff dashboards. */
+body.staff-hub{--hub-ink:var(--aether-text);--hub-muted:var(--aether-dim);--hub-edge:var(--aether-edge);--hub-card:var(--aether-card)}
+.staff-hub .control-nav{width:min(1180px,calc(100% - 44px));gap:7px clamp(13px,2.85vw,33px)}
+.staff-hub .control-nav .brand{min-height:42px}
+.staff-hub .control-nav a[aria-current="page"]{color:var(--aether-accent);font-weight:800}
+.staff-hub .hub-main{width:min(1180px,calc(100% - 44px));padding-block:clamp(25px,4.8vw,60px)}
+.hub-hero{display:grid;isolation:isolate;overflow:hidden;position:relative;grid-template-columns:minmax(0,1.38fr) minmax(0,.62fr);align-items:end;gap:clamp(17px,4.5vw,58px);padding:clamp(26px,5vw,62px);border-radius:20px;border:1px solid #5a466f;background:radial-gradient(ellipse at 85% 22%,#50316a 0%,#2a1e41 43%,#171323 86%);color:#fbf6ff}
+.hub-hero::before{content:"";position:absolute;inset:0 0 0 43%;z-index:-1;background:linear-gradient(#d8baff16 1px,transparent 1px),linear-gradient(90deg,#d8baff16 1px,transparent 1px);background-size:27px 27px;mask-image:linear-gradient(90deg,transparent,#000)}
+.hub-overline{display:inline-flex;align-items:center;gap:8px;color:var(--aether-accent);font:700 .73rem/1.35 ui-monospace,monospace;letter-spacing:.085em}
+.hub-overline i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
+.hub-hero .hub-overline{color:#d6c1f7}
+.hub-hero h1{margin:12px 0 13px;color:#fbf6ff;font:800 clamp(3rem,6.2vw,5.8rem)/.95 var(--aether-heading);letter-spacing:-.074em}
+.staff-hub .hub-hero p,.hub-access-note p{max-width:50ch;margin:0;color:#e1d5ec;font-size:clamp(15px,1.4vw,17px);line-height:1.7}
+.hub-jump,.hub-secondary{display:inline-flex;align-items:center;gap:9px;min-height:42px;font-weight:780}
+.hub-jump{margin-top:18px;padding:4px 14px;border-radius:9px;background:#dfccff;color:#2d1946;font-size:.88rem}
+.hub-jump:hover{background:#f2e5ff;color:#2d1946}
+.hub-secondary{color:var(--aether-accent);font-size:.88rem}
+.hub-secondary:hover{text-decoration:underline;text-underline-offset:4px}
+.hub-access-note{display:flex;align-items:start;gap:12px;padding:16px;border:1px solid #8c6cac;border-radius:13px;background:#20162de8}
+.hub-access-note .hub-overline{font-size:.64rem}
+.hub-access-note h2{margin:5px 0 4px;color:#faf3ff;font:800 1.19rem/1.12 var(--aether-heading);letter-spacing:-.033em}
+.hub-access-note p{font-size:.84rem!important;line-height:1.55!important}
+.hub-access-icon,.hub-tool-icon{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px}
+.hub-access-icon{background:#493259;color:#ebd2ff}
+.hub-access-icon svg,.hub-tool-icon svg{width:20px;height:20px;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hub-tools,.hub-activity{margin-top:clamp(22px,4.3vw,48px);scroll-margin-top:24px}
+.hub-section-heading{display:flex;align-items:end;justify-content:space-between;gap:7px 15px;flex-wrap:wrap;margin-bottom:14px}
+.staff-hub .hub-section-heading h2{margin:4px 0 0;color:var(--hub-ink);font:800 clamp(1.65rem,3.5vw,2.7rem)/1.02 var(--aether-heading);letter-spacing:-.049em}
+.hub-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:11px}
+.hub-tool{--tool-accent:#be9af4;display:flex;flex-direction:column;min-width:0;gap:8px;padding:16px;border:1px solid var(--hub-edge);border-top:3px solid var(--tool-accent);border-radius:12px;background:var(--hub-card);color:var(--hub-ink)}
+.hub-tool-handbook{--tool-accent:#78c5cf}
+.hub-tool-publishing{--tool-accent:#dda0c1}
+.hub-tool-owner{--tool-accent:#d6ad77}
+.hub-tool-top{display:flex;align-items:center;gap:8px;color:var(--hub-muted);font:700 .65rem/1.35 ui-monospace,monospace;letter-spacing:.045em}
+.hub-tool-icon{color:var(--hub-ink);background:color-mix(in srgb,var(--hub-card) 78%,var(--tool-accent))}
+.staff-hub .hub-tool h3{margin:4px 0 0;color:inherit;font:800 1.22rem/1.15 var(--aether-heading);letter-spacing:-.035em}
+.hub-tool p{color:var(--hub-muted);font-size:.87rem;line-height:1.55;margin:0 0 4px}
+.hub-tool-action{display:flex;justify-content:space-between;align-items:end;gap:8px;min-height:33px;margin-top:auto;padding-top:7px;border-top:1px solid var(--hub-edge);color:var(--aether-accent);font-weight:800;font-size:.85rem}
+.hub-tool:hover{color:var(--hub-ink);border-color:var(--tool-accent)}
+.staff-hub :is(.hub-jump,.hub-secondary,.hub-tool):focus-visible{outline:2px solid var(--tool-accent,var(--aether-accent));outline-offset:3px}
+.hub-hero .hub-jump:focus-visible{outline-color:#f4e5ff}
+.staff-hub [data-aether-capability][hidden]{display:none!important}
+.hub-tools-empty{grid-column:1/-1;margin:0;color:var(--hub-muted);font-size:.91rem}
+.hub-tool-grid:has(.hub-tool:not([hidden])) .hub-tools-empty{display:none}
+.staff-hub .hub-activity{padding:clamp(16px,3vw,29px);margin-bottom:0}
+.staff-hub .hub-activity .control-list{color:var(--hub-muted);margin-top:12px}
+.staff-hub .hub-activity .control-row{margin:0;padding:10px 13px;border:1px solid var(--hub-edge);border-radius:8px;background:var(--aether-page)}
+.hub-tool-grid:not(:has(.hub-tool:not([hidden]) ~ .hub-tool:not([hidden]))) .hub-tool{max-width:34rem}
+@media(max-width:700px){.hub-hero{grid-template-columns:1fr}.hub-access-note{max-width:450px}.hub-hero::before{inset-inline-start:20%}}
+@media(max-width:550px){.staff-hub .hub-main,.staff-hub .control-nav{width:calc(100% - 32px)}.staff-hub .control-nav{gap:5px 11px}.staff-hub .control-nav .brand{flex-basis:auto}.staff-hub .control-nav a{font-size:.79rem}.hub-tool-grid{grid-template-columns:1fr}.hub-section-heading{align-items:start}}
+@media(prefers-reduced-motion:no-preference){.hub-tool,.hub-jump{transition:transform .2s,border-color .2s,background .2s}.hub-tool:hover{transform:translateY(-2px)}}
+
+.hub-hero.hub-hero-single{grid-template-columns:1fr;align-items:start}
+.hub-footer{border-top:1px solid var(--hub-edge);background:var(--aether-page)}
+.hub-footer .container{width:min(1180px,calc(100% - 44px))}
+.hub-footer-account{display:flex;gap:9px 18px;flex-wrap:wrap;align-items:center;padding:13px 0;min-height:54px;color:var(--hub-muted);font-size:.83rem}
+.hub-footer-account>span{margin-inline-end:auto}
+.hub-footer-account a{color:var(--aether-accent);font-weight:700}
+.hub-footer-account a:hover{text-decoration:underline}
+.hub-footer-account .header-profile{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.hub-footer-account .header-profile-label{overflow-wrap:anywhere}

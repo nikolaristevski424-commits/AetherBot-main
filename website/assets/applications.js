@@ -49,7 +49,7 @@ if (typeof document !== 'undefined') {
       try {
         draft.value = draftApplication(form.dataset.role, answers);
         preview.hidden = false;
-        feedback.textContent = 'Ticket text prepared. Copy it below, then paste it into a private support ticket.';
+        feedback.textContent = 'Preview prepared. Check your answers before submitting or copying.';
         draft.focus();
       } catch (error) {
         feedback.textContent = error.message;

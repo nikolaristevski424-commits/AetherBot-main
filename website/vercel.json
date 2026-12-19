@@ -58,6 +58,22 @@
       "destination": "/api/page?page=staffhandbook"
     },
     {
+      "source": "/team/applications/",
+      "destination": "/api/page?page=team-applications"
+    },
+    {
+      "source": "/team/applications/index.html",
+      "destination": "/api/page?page=team-applications"
+    },
+    {
+      "source": "/team/publishing/",
+      "destination": "/api/page?page=team-publishing"
+    },
+    {
+      "source": "/team/publishing/index.html",
+      "destination": "/api/page?page=team-publishing"
+    },
+    {
       "source": "/team/panel/",
       "destination": "/api/page?page=team-panel"
     },

@@ -38,3 +38,5 @@ html[data-theme="dark"] .application-workspace{
 .application-workspace :focus-visible{outline:2px solid var(--application-accent);outline-offset:3px}
 @media(max-width:760px){.app-columns{grid-template-columns:minmax(0,1fr)}.app-side{position:static}}
 @media(max-width:620px){.application-workspace .site-header .nav-inner{gap:.5rem}.app-eyebrow span{margin-left:.38rem}.app-side{scroll-margin-top:1rem}}
+
+.application-history article{padding:.65rem 0;border-top:1px solid var(--application-edge);overflow-wrap:anywhere}.application-history p{white-space:pre-wrap;margin:.25rem 0 0}

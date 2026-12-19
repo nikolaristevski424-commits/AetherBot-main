@@ -104,6 +104,19 @@ class DatabaseWrapper {
         return this.db.set(key, value, ttl);
     }
 
+    // Refuse to confirm a write backed by degraded/in-memory storage.
+    async setDurably(key, value) {
+        if (!this.isAvailable()) return false;
+        if (typeof this.db.setDurably === 'function') {
+            if (typeof key === 'string' && /^guild:[^:]+:config$/.test(key)) {
+                validateGuildConfigOrThrow(value, { guildId: key.split(':')[1], errorCode: 'VALIDATION_FAILED' });
+            }
+            return this.db.setDurably(key, value);
+        }
+        if (this.connectionType === 'postgresql') return this.set(key, value);
+        return false;
+    }
+
     async get(key, defaultValue = null, options) {
         return this.db.get(key, defaultValue, options);
     }
