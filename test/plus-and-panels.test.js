@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MessageFlags as F, PermissionFlagsBits as P, PermissionsBitField, ComponentType } from 'discord.js';
 import sharp from 'sharp';
 import plus from '../src/commands/Core/plus.js';
+import developers from '../src/commands/Developer/developers.js';
 import { managePlus, usePlus, prepareLogo } from '../src/services/aetherPlus.js';
 import { botConfig } from '../src/config/bot.js';
 import { db } from '../src/utils/database.js';
@@ -14,7 +15,7 @@ import { recordJoinAndCheck } from '../src/services/security/actionTracker.js';
 import { safeQuarantineRole } from '../src/services/security/securityActionsService.js';
 import { resolveTracks, joinVoiceChannel, voiceCheck } from '../src/services/music/musicActions.js';
 
-const id = '121212121212121212', other = '252525252525252525', dev = '998899889988998899';
+const id = '121212121212121212', other = '252525252525252525', dev = '998899889988998899', bot = '107777777777777777';
 function setup(t) {
     const records = new Map();
     t.mock.method(db, 'get', async key => records.get(key));
@@ -25,8 +26,14 @@ function setup(t) {
     t.after(() => { botConfig.commands.owners = owners; });
     const guild = { id, name: 'Example', available: true, members: { me: { displayAvatarURL: () => 'https://cdn.discordapp.com/icon.png' } } };
     const profile = { nick: 'Old nick', avatar: null };
-    const rest = { get: async () => profile, patch: t.mock.fn(async (route, { body }) => Object.assign(profile, body)) };
-    const client = { guilds: { cache: new Map([[id,guild]]) }, rest };
+    const rest = {
+        get: t.mock.fn(async route => {
+            if (!new RegExp('^/guilds/\\d+/members/' + bot + '$').test(route)) throw Error('Unknown route');
+            return profile;
+        }),
+        patch: t.mock.fn(async (route, { body }) => Object.assign(profile, body)),
+    };
+    const client = { user: { id: bot }, guilds: { cache: new Map([[id,guild]]) }, rest };
     const interaction = { user: { id: other, username: 'Manager' }, guild, client, memberPermissions: new PermissionsBitField(P.ManageGuild),
         options: { getSubcommand: () => 'customize', getString: name => name === 'nickname' ? 'Desk' : null, getAttachment: () => null } };
     return { client, profile, interaction, records };
@@ -54,6 +61,31 @@ test('developer grants are idempotent, scoped, logged, and restore only Aether-m
     profile.nick = 'Edited by server';
     await managePlus(client, dev, id, 'revoke');
     assert.equal(profile.nick, 'Edited by server');
+});
+
+test('the private developers plus slash command grants access using a fresh member lookup', async t => {
+    const { client, interaction, records } = setup(t);
+    interaction.id = 'plus-grant-interaction';
+    interaction.commandName = 'developers';
+    interaction.user.id = dev;
+    interaction.options = { getSubcommand: () => 'plus', getString: key => ({ server: id, action: 'grant' })[key] };
+    interaction.deferReply = t.mock.fn(async () => { interaction.deferred = true; });
+    interaction.editReply = t.mock.fn(async payload => payload);
+    await developers.execute(interaction);
+    assert.equal(interaction.deferReply.mock.calls[0].arguments[0].flags, F.Ephemeral);
+    assert.equal(client.rest.get.mock.calls[0].arguments[0], '/guilds/' + id + '/members/' + bot);
+    assert.equal(client.rest.patch.mock.calls[0].arguments[0], '/guilds/' + id + '/members/@me');
+    assert.match(JSON.stringify(interaction.editReply.mock.calls[0].arguments[0]), /Enabled Aether\+.*Nickname set to Aether\+/);
+    assert.equal(records.get('aetherPlus:' + id).previousNick, 'Old nick');
+});
+
+test('grant makes no changes if Discord cannot read the original profile', async t => {
+    const { client, records } = setup(t);
+    client.rest.get.mock.mockImplementationOnce(async () => { throw Error('missing access'); });
+    await assert.rejects(managePlus(client, dev, id, 'grant'), { userMessage:
+        'Aether could not read its server profile. Check that Aether is still in the target server, then retry. No access or profile changes were made.' });
+    assert.equal(records.has('aetherPlus:' + id), false);
+    assert.equal(client.rest.patch.mock.callCount(), 0);
 });
 
 test('revocation takes effect even if Discord refuses cleanup and can retry', async t => {

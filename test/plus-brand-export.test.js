@@ -23,7 +23,7 @@ function fixture(t) {
     const member = { nick: 'Current', avatar: 'unchanged-avatar' };
     const guild = { id, available: true, name: 'Private drive' };
     const patch = t.mock.fn(async (_route, { body }) => Object.assign(member, body));
-    const client = { rest: { patch, get: async () => member }, guilds: { cache: new Map([[id, guild]]) } };
+    const client = { user: { id: '107777777777777777' }, rest: { patch, get: async () => member }, guilds: { cache: new Map([[id, guild]]) } };
     const interaction = {
         id: 'fixture', user: { id: manager }, guild, client, commandName: 'plus',
         memberPermissions: new PermissionsBitField(P.ManageGuild),
