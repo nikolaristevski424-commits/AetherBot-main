@@ -33,6 +33,7 @@ export const addXp = wrapServiceBoundary(async function addXp(client, guild, mem
     let xpNeededForNextLevel = getXpForLevel(levelData.level);
     let didLevelUp = false;
     const initialLevel = levelData.level;
+    const rewards = [];
 
     while (levelData.xp >= xpNeededForNextLevel && levelData.level < 1000) {
       levelData.xp -= xpNeededForNextLevel;
@@ -40,14 +41,15 @@ export const addXp = wrapServiceBoundary(async function addXp(client, guild, mem
       didLevelUp = true;
       xpNeededForNextLevel = getXpForLevel(levelData.level);
 
-      logger.info(`🎉 ${member.user.tag} leveled up to level ${levelData.level} in ${guild.name}`);
-
-      if (config.roleRewards && config.roleRewards[levelData.level]) {
-        await awardRoleReward(guild, member, config.roleRewards[levelData.level], levelData.level);
-      }
+      if (config.roleRewards?.[levelData.level]) rewards.push([config.roleRewards[levelData.level], levelData.level]);
     }
 
+    // A failed database write must not announce levels or grant reward roles.
+    await saveUserLevelData(client, guild.id, member.user.id, levelData);
+
     if (didLevelUp) {
+      logger.info(`🎉 ${member.user.tag} leveled up to level ${levelData.level} in ${guild.name}`);
+      for (const [roleId, level] of rewards) await awardRoleReward(guild, member, roleId, level);
       if (config.announceLevelUp) {
         await sendLevelUpAnnouncement(guild, member, levelData, config);
       }
@@ -72,8 +74,6 @@ export const addXp = wrapServiceBoundary(async function addXp(client, guild, mem
         logger.debug('Failed to log leveling event:', logError.message);
       }
     }
-
-    await saveUserLevelData(client, guild.id, member.user.id, levelData);
 
     return {
       level: levelData.level,

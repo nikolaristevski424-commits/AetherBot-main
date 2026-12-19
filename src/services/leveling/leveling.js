@@ -246,7 +246,9 @@ export async function saveUserLevelData(client, guildId, userId, data) {
     };
 
     const key = getUserLevelKey(guildId, userId);
-    await client.db.set(key, sanitizedData);
+    if (await client.db.set(key, sanitizedData) === false) {
+      throw new AetherError('Could not persist XP', ErrorTypes.DATABASE, 'Could not save level data at this time.');
+    }
   } catch (error) {
     logger.error(`Error saving user level data for ${userId}:`, error);
     if (error instanceof AetherError) throw error;
