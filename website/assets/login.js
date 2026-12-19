@@ -7,7 +7,8 @@
     ['/profile/', 'Open your profile'],
     ['/community/', 'Open community presets'],
     ['/reviews/', 'Open reviews'],
-    ['/cad/', 'Open CAD'],
+    ['/companion/', 'Open ER:LC Companion'],
+    ['/cad/', 'Open the HQ dispatch workspace'],
     ['/staff/', 'Open staff desk'],
     ['/owner/', 'Open owner panel'],
     ['/team/panel/', 'Open team panel'],
@@ -32,6 +33,11 @@
   }
 
   signIn.href = '/api/auth/login?' + new URLSearchParams({ next });
+  if (next !== '/dashboard/') {
+    const destination = document.querySelector('#loginDestination');
+    destination.textContent = 'After signing in: ' + destinations.get(next) + '.';
+    destination.hidden = false;
+  }
   const error = query.get('error');
   if (error) {
     showNotice(Object.hasOwn(errors, error) ? errors[error] : 'Sign-in could not be completed. Try again.');

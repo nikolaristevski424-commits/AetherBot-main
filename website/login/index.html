@@ -10,17 +10,19 @@
     <p>Manage Discord servers, staff access, and moderation from your dashboard.</p>
   </div>
   <div class="login-main">
-    <h1>Sign in to Aether</h1>
-    <p>Continue with Discord to see the servers and tools your roles give you access to.</p>
+    <span class="auth-route-label">AETHER HQ ACCOUNT</span>
+    <h1>Sign in to Aether HQ</h1>
+    <p>Use your Discord account to manage servers, access the staff desk, and open the ER:LC Companion.</p>
+    <p class="login-destination" id="loginDestination" hidden></p>
     <a class="btn btn-primary" id="discordSignIn" href="/api/auth/login?next=%2Fdashboard%2F">Continue with Discord <span aria-hidden="true">↗</span></a>
     <div id="loginNotice" class="notice" role="status" hidden></div>
     <div class="auth-route-card">
-      <div class="auth-route-copy"><strong>Heading into dispatch?</strong><p>Liberty County CAD uses a separate Discord sign-in.</p></div>
+      <div class="auth-route-copy"><span class="auth-route-label">LIBERTY COUNTY ROLEPLAY</span><strong>Dispatch CAD / MDT</strong><p>Open the Wispbyte-hosted dispatch workspace for calls, units, and officer records. CAD has its own session and may use HQ to verify your Discord account.</p></div>
       <a class="btn btn-ghost btn-small" href="https://aether.wispbyte.app/cad/auth/login">Sign in to CAD ↗</a>
     </div>
     <details class="auth-troubleshoot" id="authTroubleshoot">
       <summary>Having trouble signing in?</summary>
-      <p>Start sign-in again in this tab with cookies enabled. If the issue persists, check <a href="/status/">Aether status</a>.</p>
+      <p>Retry in this tab with cookies enabled. If CAD sends you here to verify your account, finish sign-in here and Aether will send you back. If either service is unavailable, check <a href="/status/">Aether status</a>.</p>
     </details>
   </div>
 </section></main><footer class="footer"><div class="container"><div class="footer-grid">

@@ -26,7 +26,7 @@ async function choose(){
  say(!data.configured?'ER:LC is not configured. Run /erlc setup in Discord.':!data.fresh?'Player snapshot is outdated. Wait for the bot to sync.':!data.canModerate?'Read-only: Manage Server permission required.':'Connected. Choose a player to review an action.',!data.configured);
  }catch(e){say(e.message,true);}
 }
-async function start(){try{const me=await api('/api/auth/me');if(!me.authenticated){say('Sign in with Discord first. Opening the sign-in page...',true);const a=document.createElement('a');a.href='/api/auth/login?next=%2Fcompanion%2F';a.textContent='Sign in with Discord';a.style.color='#b4d0ff';$('feedback').append(' ',a);return;}
+async function start(){try{const me=await api('/api/auth/me');if(!me.authenticated){say('Sign in with Discord to access your private servers.');$('guildPicker').options[0].textContent='Sign in to see your servers';const a=document.createElement('a');a.href='/login/?next=%2Fcompanion%2F';a.textContent='Sign in with Discord';a.style.color='#b4d0ff';$('feedback').append(' ',a);return;}
  const data=await gate('guilds');guilds=(data.guilds||[]).filter(g=>g.permissions?.erlc||g.permissions?.manager);
  const select=$('guildPicker');select.replaceChildren();for(const g of guilds){const option=document.createElement('option');option.value=g.id;option.textContent=g.name;select.append(option);}
  if(!guilds.length){say('No accessible Discord servers were found.',true);return;}

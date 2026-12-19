@@ -118,13 +118,13 @@ function showLogin(error) {
   loginView.hidden = false;
   if (error) {
     const explanations = {
-      not_configured: 'CAD OAuth is not fully configured on Wispbyte. Check CLIENT_ID, CAD_DISCORD_CLIENT_SECRET, CAD_SESSION_SECRET and CAD_REDIRECT_URI.',
-      state: 'The login state cookie expired or did not match. Restart here on the same browser and hostname; avoid switching between domains mid-login.',
-      credentials: 'Discord rejected the CAD authorization. Verify the Wispbyte CAD OAuth client secret belongs to the same Discord application and the registered callback matches this domain.',
+      not_configured: 'CAD sign-in is unavailable. Ask your server owner to check the Aether bot’s CAD setup.',
+      state: 'This sign-in expired or could not be verified. Start again in this tab with cookies enabled.',
+      credentials: 'Discord could not authorize CAD sign-in. Check service status, or ask your server owner to review the CAD setup.',
       account: 'Discord login succeeded but the CAD could not read your account or guilds. Start again and confirm the requested permissions.',
       denied: 'Discord authorization was cancelled. You can safely try again.',
       session_expired: 'Your CAD session expired. Sign in again to continue.',
-      login_failed: 'CAD sign-in could not finish. Check the bot console for a non-sensitive OAuth error category and retry.'
+      login_failed: 'CAD sign-in could not finish. Try again, or check service status if it keeps happening.'
     };
     loginError.textContent = explanations[error] || explanations.login_failed;
     loginError.classList.add('error');

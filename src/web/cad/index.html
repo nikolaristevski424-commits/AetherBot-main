@@ -4,23 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#49359B">
-  <title>Aether CAD</title>
+  <title>Aether CAD | Liberty County Dispatch</title>
   <link rel="stylesheet" href="/cad/assets/styles.css">
   <link rel="stylesheet" href="/cad/assets/map.css?v=3.2.0">
   <link rel="stylesheet" href="/cad/assets/mdt.css">
-  <link rel="stylesheet" href="/cad/assets/experience.css?v=3.5.0">
-  <script src="/cad/assets/app.js?v=3.5.0" type="module"></script>
+  <link rel="stylesheet" href="/cad/assets/experience.css?v=3.6.1">
+  <script src="/cad/assets/app.js?v=3.6.1" type="module"></script>
 </head>
 <body>
+  <noscript><main class="login-panel"><h1>Aether CAD</h1><p class="login-copy">JavaScript is required to open the CAD. Enable it and reload this page.</p><a href="https://aetherbot-hq.vercel.app/status/">Check service status</a></main></noscript>
   <main id="loginView" class="login-view" hidden>
     <section class="login-panel">
       <p class="eyebrow">AETHER / OPERATIONS</p>
       <h1>CAD<span>.</span></h1>
-      <p class="login-copy">Computer-aided dispatch</p>
+      <p class="login-copy">Liberty County dispatch, live units, and officer records for ER:LC roleplay.</p>
+      <ul class="cad-login-capabilities" aria-label="CAD tools"><li>Dispatch</li><li>Live map</li><li>Officer MDT</li></ul>
       <p id="loginError" class="notice" role="status" hidden></p>
       <a id="loginButton" class="button button-primary" href="/cad/auth/login">Continue with Discord</a>
-      <p class="cad-login-meta">Use Discord to sign in. Aether may open its website to verify your account and bring you back to CAD. Keep browser cookies enabled.</p>
-      <div class="cad-login-links"><a href="https://aetherbot-hq.vercel.app/">Aether website ↗</a><a href="/cad/auth/config">Check CAD OAuth setup ↗</a></div>
+      <p class="cad-login-meta">Sign in with the Discord account that has CAD access on your server. If Aether HQ opens to verify you, finish sign-in there and you’ll return to CAD.</p>
+      <div class="cad-login-links"><a href="https://aetherbot-hq.vercel.app/dashboard/">Open Aether HQ ↗</a><a href="https://aetherbot-hq.vercel.app/status/">Check service status ↗</a></div>
       <p id="setupNotice" class="muted small" hidden>CAD sign-in is not configured on this bot yet.</p>
     </section>
     <div class="login-mark" aria-hidden="true">A</div>
