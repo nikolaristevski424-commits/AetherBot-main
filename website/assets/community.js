@@ -109,11 +109,10 @@
 
     async function init() {
         if (kind !== 'profile') void refresh();
-        const { authenticated, user } = await request('/api/auth/me');
+        const session = await (window.aetherWebsiteSession?.() ?? request('/api/auth/me'));
+        if (!session) throw new Error('Aether could not check your sign-in. Please try refreshing.');
+        const { authenticated, user } = session;
         if (!authenticated) return;
-        const account = byId('communityAccount');
-        account.href = '/profile/';
-        account.textContent = 'Your profile';
         if (kind === 'profile') {
             byId('profileDiscord').textContent = user.username;
             if (/^https:\/\/cdn\.discordapp\.com\/avatars\//.test(user.avatar)) {

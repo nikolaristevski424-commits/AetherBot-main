@@ -877,3 +877,36 @@ html .command-tour :is(button,a):focus-visible { outline: 2px solid var(--aether
   .js .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   body *, body *::before, body *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }
+
+/* Signed-in account action, with an inline initial if the Discord image fails. */
+body .site-header .nav-actions .header-profile {
+  gap: 7px;
+  min-width: 0;
+  max-width: min(164px, 42vw);
+}
+.header-profile-avatar {
+  position: relative;
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 15%, transparent);
+}
+.header-profile-avatar img {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.header-profile-initial { font-size: 11px; line-height: 1; }
+.header-profile-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  body .site-header .nav-actions .header-profile { max-width: 112px; }
+}

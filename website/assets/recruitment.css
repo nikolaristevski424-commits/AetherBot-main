@@ -1,0 +1,53 @@
+/* Recruitment landing only; private applications keep their own form styles. */
+.recruitment-main{background:var(--aether-page);color:var(--aether-text)}
+.recruit-hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 79% 46%,#392953 0%,#1d162c 48%,#110e19 80%);color:#f8f3ff}
+.recruit-hero-inner{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);align-items:center;gap:clamp(24px,5.4vw,76px);padding-block:clamp(56px,8vw,108px)}
+.recruit-hero-copy{min-width:0}
+.recruit-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--aether-accent);font:700 .72rem/1.3 ui-monospace,monospace;letter-spacing:.10em}
+.recruit-hero .recruit-kicker{color:#d1bfff}
+.recruit-kicker i,.recruit-signal-bar i{width:7px;height:7px;display:inline-block;border-radius:50%;background:currentColor}
+.recruit-hero h1{margin:16px 0 18px;color:#f8f3ff;font:800 clamp(2.95rem,7.1vw,6.1rem)/.94 var(--aether-heading);letter-spacing:-.075em}
+.recruit-hero h1 span{color:#d2bbff}
+.recruit-hero p,html[data-theme="dark"] .recruit-hero p{max-width:46ch;color:#dbd1ec;margin:0 0 24px;font-size:clamp(16px,1.5vw,18px);line-height:1.7}
+.recruit-primary{display:inline-flex;align-items:center;gap:12px;min-height:48px;border-radius:10px;padding:9px 17px;background:#d8c7ff;color:#271943;font-weight:800}
+.recruit-primary:hover{background:#eee4ff;color:#271943}
+.recruit-hero :focus-visible{outline:2px solid #decfff;outline-offset:4px}
+.recruit-signal{display:grid;min-width:0;overflow:hidden;margin:0;border:1px solid #64517c;border-radius:17px;background:#151020;box-shadow:0 26px 70px #07040f8c}
+.recruit-signal-bar,.recruit-signal figcaption{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:13px 15px;font:700 .63rem/1.4 ui-monospace,monospace;letter-spacing:.055em;color:#cdbde0}
+.recruit-signal-bar>span:last-child{display:inline-flex;align-items:center;gap:6px;color:#e4d3ff}
+.recruit-signal-bar i{color:#bc92ff}
+.recruit-signal-graphic{position:relative;min-height:0;display:grid;place-items:center;isolation:isolate;aspect-ratio:1.8;border-block:1px solid #493859;background:linear-gradient(#b1a0d914 1px,transparent 1px),linear-gradient(90deg,#b1a0d914 1px,transparent 1px),radial-gradient(ellipse at center,#443065,#221833 68%);background-size:24px 24px,24px 24px,auto}
+.recruit-signal-graphic svg{position:absolute;inset:0;width:100%;height:100%}
+.recruit-orbit{stroke:#bca5df;stroke-opacity:.6}
+.recruit-orbit-stars{fill:#ddc4ff;stroke:#e1ceff;stroke-width:1.15}
+.recruit-signal-graphic img{position:relative;width:28%;height:auto;max-width:133px;filter:drop-shadow(0 13px 23px #090714af)}
+.recruit-roles,.recruit-process{scroll-margin-top:95px;padding-block:clamp(34px,6vw,70px)}
+.recruit-section-heading{margin-bottom:20px}
+.recruit-section-heading h2{font:800 clamp(2rem,4.8vw,3.7rem)/1.04 var(--aether-heading);letter-spacing:-.057em;margin:8px 0 10px}
+.recruit-section-heading p{color:var(--aether-dim);margin:0;line-height:1.65}
+.recruit-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.recruit-role{--role-accent:#5a3b9f;--role-glow:#a78ae8;display:flex;min-width:0;flex-direction:column;gap:10px;padding:clamp(17px,2.8vw,28px);border:1px solid var(--aether-edge);border-top:3px solid var(--role-glow);border-radius:15px;background:var(--aether-card);color:var(--aether-text)}
+.recruit-role-moderator{--role-accent:#145a69;--role-glow:#6eb7c7}
+.recruit-role-developer{--role-accent:#8b3765;--role-glow:#d090b4}
+html[data-theme="dark"] .recruit-role{--role-accent:#d2b9ff}
+html[data-theme="dark"] .recruit-role-moderator{--role-accent:#96e1f1}
+html[data-theme="dark"] .recruit-role-developer{--role-accent:#efb7d5}
+.recruit-role:hover{border-color:var(--role-glow);color:var(--aether-text)}
+.recruit-role:focus-visible{outline:2px solid var(--role-accent);outline-offset:3px}
+.recruit-role-meta{display:flex;align-items:center;gap:8px;color:var(--role-accent);font:700 .65rem/1.45 ui-monospace,monospace;letter-spacing:.05em}
+.recruit-icon{display:grid;place-items:center;width:34px;height:34px;flex-shrink:0;border-radius:8px;background:color-mix(in srgb,var(--aether-card) 83%,var(--role-glow))}
+.recruit-icon svg{width:19px;height:19px;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.recruit-role h3{margin:5px 0 0;color:inherit;font:800 1.59rem/1.12 var(--aether-heading);letter-spacing:-.035em}
+.recruit-role p{margin:0 0 10px;color:var(--aether-dim);line-height:1.65}
+.recruit-role-action{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-top:auto;padding-top:11px;min-height:38px;border-top:1px solid var(--aether-edge);color:var(--role-accent);font-weight:800;font-size:.89rem}
+.recruit-process{border-top:1px solid var(--aether-edge)}
+.recruit-process-list{counter-reset:recruit-step;list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.recruit-process-list li{counter-increment:recruit-step;padding:16px;border-block-start:1px solid var(--aether-edge)}
+.recruit-process-list li::before{content:"0" counter(recruit-step);display:block;margin-bottom:6px;font:700 .72rem/1.3 ui-monospace,monospace;color:var(--aether-accent)}
+.recruit-process-list strong{font-weight:800;color:var(--aether-text)}
+.recruit-process-list p{margin:6px 0 0;color:var(--aether-dim);line-height:1.6}
+@media(max-width:850px){.recruit-hero-inner{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}.recruit-role-meta{align-items:start}.recruit-role-meta>span:last-child{padding-top:3px}}
+@media(max-width:700px){.recruit-hero-inner,.recruit-role-grid,.recruit-process-list{grid-template-columns:1fr}.recruit-hero-inner{padding-block:43px}.recruit-hero h1{font-size:clamp(2.8rem,10vw,4.55rem)}.recruit-signal{max-width:480px}.recruit-role-meta{align-items:center}}
+@media(max-width:380px){.recruit-signal figcaption{padding-inline:9px;font-size:.56rem}.recruit-role-meta{letter-spacing:.025em}}
+@media(prefers-reduced-motion:no-preference){.recruit-role{transition:transform .2s,border-color .2s}.recruit-role:hover{transform:translateY(-3px)}}
+.recruitment-page .footer h4{color:var(--aether-text)}

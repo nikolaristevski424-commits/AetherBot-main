@@ -103,3 +103,24 @@ test('Companion sign-in returns to the Companion and keeps its destination on ca
    assert.equal(unseal(packed,'oauth').next,'/dashboard/');
  }
 });
+
+
+test('applicant OAuth returns each role to its exact form after sign-in', async t => {
+ const original=globalThis.fetch;
+ t.after(()=>{globalThis.fetch=original;});
+ globalThis.fetch=async url => url.endsWith('/oauth2/token')
+   ? Response.json({access_token:'test-token'})
+   : Response.json({id:'1528192052393808022',username:'TestApplicant'});
+ for (const role of ['staff','moderator','developer']) {
+   const next='/apply/'+role+'/', start=response();
+   login({method:'GET',headers:{host:'aetherbot-hq.vercel.app'},query:{next}},start);
+   const cookie=start.getHeader('set-cookie').split(';')[0];
+   const state=new URL(start.getHeader('location')).searchParams.get('state');
+   const done=response();
+   await callback({method:'GET',query:{state,code:'test-code'},headers:{cookie}},done);
+   assert.equal(done.getHeader('location'),next);
+   const denied=response();
+   await callback({method:'GET',query:{error:'access_denied'},headers:{cookie}},denied);
+   assert.equal(denied.getHeader('location'),'/login/?'+new URLSearchParams({error:'denied',next}));
+ }
+});

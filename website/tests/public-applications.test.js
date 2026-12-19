@@ -2,32 +2,62 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import renderPage from '../api/page.js';
+import { seal, cookieNames } from '../lib/auth.js';
 import { draftApplication } from '../assets/applications.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const rewrites = JSON.parse(read('vercel.json')).rewrites;
 const fields = { username: 'aether_test', timezone: 'UTC, weekday evenings', experience: 'A fictional test example.', scenario: 'Ask questions and confirm the intended behavior.' };
 
-test('both public application URLs render three private-ticket preparation forms', async () => {
+const roles = ['staff','moderator','developer'];
+async function pageRequest(page, cookie='', method='GET') {
+    const res = { statusCode:200,headers:new Map(),setHeader(name,value){this.headers.set(name,value);},end(body){this.body=body;} };
+    await renderPage({method, query:{page}, headers:{cookie}},res);
+    return res;
+}
+async function route(path,cookie,method) {
+    const rewrite = rewrites.find(rule=>rule.source===path);
+    assert.ok(rewrite,path);
+    return pageRequest(new URL(rewrite.destination,'https://test.invalid').searchParams.get('page'),cookie,method);
+}
+
+test('public role landing shows three links and no application fields', async () => {
     for (const path of ['/apply/', '/apply/index.html']) {
-        const rewrite = rewrites.find(rule => rule.source === path);
-        assert.ok(rewrite);
-        const url = new URL(rewrite.destination, 'https://test.invalid');
-        const res = { statusCode: 200, headers: new Map(),
-            setHeader(name, value) { this.headers.set(name, value); },
-            end(body) { this.body = body; },
-        };
-        await renderPage({ method: 'GET', query: Object.fromEntries(url.searchParams), headers: {} }, res);
+        const res = await route(path);
         assert.equal(res.statusCode, 200);
-        assert.match(res.headers.get('Content-Type'), /^text\/html/);
-        assert.deepEqual([...res.body.matchAll(/<form class="application-form" data-role="([^"]+)" autocomplete="off" method="dialog">/g)].map(m => m[1]), ['staff', 'developer', 'moderator']);
-        assert.equal((res.body.match(/data-field="portfolio"/g) || []).length, 1);
-        assert.match(res.body, /does not submit or save your answers/);
-        assert.match(res.body, /<code>\/aether support<\/code>/);
-        assert.match(res.body, /data-support-link hidden/);
-        assert.doesNotMatch(res.body, /\bname="(email|password|age|realname|address)"|\/plus purchase|action=/i);
+        for (const role of roles) assert.ok(res.body.includes('href="/apply/'+role+'/"'));
+        assert.doesNotMatch(res.body, /data-field=|data-role=|<textarea|<form/);
     }
     for (const path of ['docs/index.html','faq/index.html']) assert.match(read(path), /href="\/apply\/"/);
+});
+
+test('direct and rewritten form URLs enforce a private Discord session and return to the right role', async t => {
+    const original = process.env.AETHER_SESSION_SECRET;
+    process.env.AETHER_SESSION_SECRET = 'test-only-application-key-long-enough';
+    t.after(() => { if (original === undefined) delete process.env.AETHER_SESSION_SECRET; else process.env.AETHER_SESSION_SECRET = original; });
+    const cookie = cookieNames.SESSION + '=' + seal({userId:'1528192052393808022',username:'<Tester "A">',expiresAt:Date.now()+30000});
+    for (const role of roles) {
+        const next = '/apply/' + role + '/';
+        for (const res of [await route(next),await route(next+'index.html'),await pageRequest('apply-'+role)]) {
+            assert.equal(res.statusCode, 302);
+            assert.equal(res.headers.get('Location'), '/login/?' + new URLSearchParams({next}));
+            assert.equal(res.headers.get('Cache-Control'), 'no-store');
+            assert.equal(res.body, undefined);
+        }
+        const signedIn = await route(next, cookie);
+        assert.equal(signedIn.statusCode, 200);
+        assert.equal(signedIn.headers.get('Cache-Control'), 'no-store');
+        assert.equal(signedIn.headers.get('X-Robots-Tag'), 'noindex');
+        assert.ok(signedIn.body.includes('data-role="'+role+'"'));
+        assert.equal((signedIn.body.match(/data-role=/g)||[]).length,1);
+        assert.equal(signedIn.body.includes('data-field="portfolio"'), role==='developer');
+        assert.match(signedIn.body,/&lt;Tester &quot;A&quot;&gt;/);
+        assert.doesNotMatch(signedIn.body, /<Tester|1528192052393808022/);
+        assert.match(signedIn.body,/The website doesn’t send or save your answers/);
+        assert.match(signedIn.body,/<code>\/aether support<\/code>/);
+        assert.equal((await route(next,cookie,'HEAD')).body,'');
+        assert.equal((await route(next,cookie,'POST')).statusCode,405);
+    }
 });
 
 test('all role drafts carry the selected role and only supported fields', () => {
@@ -40,7 +70,7 @@ test('all role drafts carry the selected role and only supported fields', () => 
         assert.doesNotMatch(draft, /ignore@test/);
     }
     assert.throws(() => draftApplication('developer', { ...fields, portfolio: 'javascript:alert(1)' }), /public HTTPS work link/);
-    assert.throws(() => draftApplication('staff', { ...fields, username: ' ' }), /discord username/);
+    assert.throws(() => draftApplication('staff', { ...fields, username: ' ' }), /discord account display name/);
     assert.throws(() => draftApplication('moderator', { ...fields, scenario: 'a'.repeat(501) }), /scenario response/);
     assert.throws(() => draftApplication('__proto__', fields), /application role/);
 });
