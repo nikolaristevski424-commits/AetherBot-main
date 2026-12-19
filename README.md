@@ -21,6 +21,8 @@ An Aether developer listed in `OWNER_IDS` can use `/developers plus server:<serv
 
 Server managers can use `/plus customize` to set a server nickname, upload a still image up to 2 MB and set an announcement color. `/plus announce` posts in the current text channel. `/plus reset` restores Aether+ branding. `/plus history` shows ten recent changes. Access and up to 50 changes are stored by server ID. Revoke access before removing the bot to restore its earlier nickname. The bot’s global profile stays unchanged.
 
+Managers can use `/plus preview` to review a one-off branded announcement privately. Use `/plus template-save` to save up to 12 templates per server, `/plus template-list` to see their names, `/plus template-preview` to review one, and `/plus template-post` to post it in the current server text channel. Use `replace:true` to update a template or `/plus template-delete` to remove it. Templates use the server’s current branding and don’t ping anyone. Premium access is checked on every command, and templates remain saved if access is paused.
+
 ### Music setup
 
 Use a private Lavalink v4 node. Set `LAVALINK_HOST` to its hostname, `LAVALINK_PORT` to the assigned port, `LAVALINK_SECURE=true` for TLS and `LAVALINK_PASSWORD` to the node password in the **bot host** environment. The optional Docker Compose profile `local-lavalink` runs a node on the private Docker network under the name `lavalink`. Keep direct HTTP connections on a private network. Do not put node credentials in the website or a Discord command.

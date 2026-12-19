@@ -12,7 +12,34 @@ const key = id => 'aetherPlus:' + id;
 const invalid = message => { throw new AetherError('Aether+ request rejected', ErrorTypes.VALIDATION, message); };
 const deny = message => { throw new AetherError('Aether+ access denied', ErrorTypes.PERMISSION, message); };
 const profilePath = id => Routes.guildMember(id);
-const initial = () => ({ active: false, history: [] });
+const initial = () => ({ active: false, history: [], templates: [] });
+const templateLimit = 12;
+
+function templateName(options) {
+    const name = options.getString('name', true).trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(name)) invalid('Use up to 32 letters, numbers, or hyphens. Start with a letter or number.');
+    return name;
+}
+
+function announcementDraft(options) {
+    const title = options.getString('title', true).trim();
+    const description = options.getString('message', true).trim();
+    if (!title || !description || title.length > 120 || description.length > 1800) {
+        invalid('Use a headline up to 120 characters and a message up to 1,800 characters.');
+    }
+    return { title, description };
+}
+
+function announcementPayload(interaction, state, draft, preview) {
+    const card = createEmbed({
+        title: escapeMarkdown(draft.title).slice(0, 240),
+        description: draft.description,
+        color: state.color || 'primary',
+        thumbnail: interaction.guild.members.me.displayAvatarURL(),
+        footer: interaction.guild.name + (preview ? ' · Private preview · Not posted' : ' · Posted by ' + interaction.user.username),
+    });
+    return asPanel({ embeds: [card], allowedMentions: { parse: [] } });
+}
 
 export async function prepareLogo(file, request = fetch) {
     let url;
@@ -87,7 +114,7 @@ export async function managePlus(client, actor, id, action) {
             if (state.appliedAvatar || state.appliedNick) invalid('Retry revoke to finish restoring this profile before granting access again.');
             const member = await currentProfile(client, id);
             state = await save(id, { active: true, previousNick: member.nick ?? null,
-                grantedAt: Date.now(), history: state.history }, actor, 'grant');
+                grantedAt: Date.now(), history: state.history, templates: state.templates ?? [] }, actor, 'grant');
             const updated = await patchProfile(client, id, { nick: 'Aether+' }, actor);
             if (updated) await save(id, { ...state, appliedNick: 'Aether+' }, actor, 'nickname');
             return 'Enabled Aether+ for ' + label + (updated ? '. Nickname set to Aether+.'
@@ -103,7 +130,7 @@ export async function managePlus(client, actor, id, action) {
         if (!member || (Object.keys(restore).length && !await patchProfile(client, id, restore, actor))) {
             return 'Revoked Aether+ for ' + label + '. Profile cleanup pending. Retry revoke to restore the profile.';
         }
-        await save(id, { ...initial(), history: state.history }, actor, 'cleanup');
+        await save(id, { ...initial(), history: state.history, templates: state.templates ?? [] }, actor, 'cleanup');
         return 'Revoked Aether+ for ' + label + '.';
     });
 }
@@ -116,27 +143,52 @@ export async function usePlus(interaction) {
     return Mutex.runExclusive(key(id), async () => {
         const state = await db.get(key(id), null, { throwOnError: true }) ?? initial();
         if (action === 'status') return state.active
-            ? 'Aether+ is active in **' + escapeMarkdown(guild.name) + '**. Server managers can use /plus customize, /plus announce and /plus history.'
-            : 'This server uses Aether. Aether+ adds a custom server profile and branded announcements. Access is granted by the Aether team.';
+            ? 'Aether+ is active in **' + escapeMarkdown(guild.name) + '**. Server managers can customize branding, preview announcements, and save reusable templates with /plus.'
+            : 'This server uses Aether. Aether+ adds a custom server profile, branded announcements, and reusable templates. Access is granted by the Aether team.';
         if (!state.active) deny('This server needs Aether+ to use that command.');
         if (!interaction.memberPermissions?.has(P.ManageGuild)) deny('You need Manage Server to use this command.');
         if (action === 'history') return state.history.slice(0, 10)
             .map(h => '<t:' + Math.floor(h.at / 1000) + ':R> · ' + h.action + ' · <@' + h.actor + '>').join('\n') || 'No changes yet.';
         if (db.useFallback) invalid('Persistent storage is unavailable. Try again later.');
-        if (action === 'announce') {
+        const templates = Array.isArray(state.templates) ? state.templates : [];
+        if (action === 'template-list') {
+            if (!templates.length) return 'No templates yet. Use /plus template-save to create one.';
+            return templates.map(item => '`' + item.name + '` · ' + escapeMarkdown(item.title).slice(0, 240)).join('\n')
+                + '\n\nUse /plus template-preview to review one before posting.';
+        }
+        if (action === 'template-save') {
+            const name = templateName(options), draft = announcementDraft(options);
+            const exists = templates.some(item => item.name === name);
+            const replace = options.getBoolean('replace') === true;
+            if (exists && !replace) invalid('That name already exists. Set replace to true to update it.');
+            if (!exists && templates.length >= templateLimit) invalid('This server can save up to 12 templates. Delete one or replace an existing one.');
+            await save(id, { ...state, templates: [...templates.filter(item => item.name !== name), { name, ...draft }] },
+                user.id, exists ? 'template updated' : 'template saved');
+            return (exists ? 'Updated `' : 'Saved `') + name + '`. Nothing was posted.';
+        }
+        if (action === 'template-delete') {
+            const name = templateName(options);
+            const remaining = templates.filter(item => item.name !== name);
+            if (remaining.length === templates.length) invalid('That template no longer exists. Use /plus template-list.');
+            await save(id, { ...state, templates: remaining }, user.id, 'template deleted');
+            return 'Deleted `' + name + '` from this server.';
+        }
+        if (['announce', 'preview', 'template-post', 'template-preview'].includes(action)) {
+            const name = action.startsWith('template-') ? templateName(options) : null;
+            const draft = name ? templates.find(item => item.name === name) : announcementDraft(options);
+            if (!draft) invalid('That template doesn’t exist in this server. Use /plus template-list.');
+            const preview = action === 'preview' || action === 'template-preview';
+            const payload = announcementPayload(interaction, state, draft, preview);
+            if (preview) return payload;
+
             const channel = interaction.channel;
             const required = [P.ViewChannel, P.SendMessages];
             if (channel?.guildId !== id || !channel.isSendable() || channel.isThread() ||
                 !channel.permissionsFor(interaction.member)?.has(required) || !channel.permissionsFor(guild.members.me)?.has(required)) {
                 deny('Use a server text channel where both you and Aether can send messages.');
             }
+            // Both one-off and template posts share the same channel rules and cooldown.
             throttle(state, ['announce'], 30_000);
-            const title = options.getString('title', true).trim();
-            const description = options.getString('message', true).trim();
-            if (!title || !description) invalid('Give the announcement a title and a message.');
-            const card = createEmbed({ title: escapeMarkdown(title), description, color: state.color || 'primary',
-                thumbnail: guild.members.me.displayAvatarURL(), footer: guild.name + ' · Posted by ' + user.username });
-            const payload = asPanel({ embeds: [card], allowedMentions: { parse: [] } });
             const sent = await channel.send(payload);
             await save(id, state, user.id, 'announce');
             return '[Open announcement](' + sent.url + ')';

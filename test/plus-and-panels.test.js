@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MessageFlags as F, PermissionFlagsBits as P, PermissionsBitField, ComponentType } from 'discord.js';
 import sharp from 'sharp';
+import plus from '../src/commands/Core/plus.js';
 import { managePlus, usePlus, prepareLogo } from '../src/services/aetherPlus.js';
 import { botConfig } from '../src/config/bot.js';
 import { db } from '../src/utils/database.js';
@@ -26,7 +27,7 @@ function setup(t) {
     const profile = { nick: 'Old nick', avatar: null };
     const rest = { get: async () => profile, patch: t.mock.fn(async (route, { body }) => Object.assign(profile, body)) };
     const client = { guilds: { cache: new Map([[id,guild]]) }, rest };
-    const interaction = { user: { id: other }, guild, client, memberPermissions: new PermissionsBitField(P.ManageGuild),
+    const interaction = { user: { id: other, username: 'Manager' }, guild, client, memberPermissions: new PermissionsBitField(P.ManageGuild),
         options: { getSubcommand: () => 'customize', getString: name => name === 'nickname' ? 'Desk' : null, getAttachment: () => null } };
     return { client, profile, interaction, records };
 }
@@ -76,6 +77,86 @@ test('announcements are channel-scoped, no-ping, permission checked and rate lim
     assert.deepEqual(channel.send.mock.calls[0].arguments[0].allowedMentions.parse, []);
     await assert.rejects(usePlus(interaction), /rejected/);
     assert.equal(channel.send.mock.callCount(), 1);
+});
+
+test('Plus command saves an announcement, previews it privately, and only posts on request', async t => {
+    const { client, interaction, records } = setup(t);
+    const subcommands = plus.data.toJSON().options.map(option => option.name);
+    for (const name of ['preview', 'template-save', 'template-list', 'template-preview', 'template-post', 'template-delete']) {
+        assert.ok(subcommands.includes(name));
+    }
+    await managePlus(client, dev, id, 'grant');
+    records.get('aetherPlus:'+id).color = '#AABBCC';
+    interaction.id = 'test-interaction';
+    interaction.deferReply = t.mock.fn(async () => { interaction.deferred = true; });
+    interaction.editReply = t.mock.fn(async payload => payload);
+    interaction.channel = { guildId: id, isThread: () => false, isSendable: () => true,
+        permissionsFor: () => new PermissionsBitField(P.Administrator),
+        send: t.mock.fn(async () => ({ url: 'https://discord.com/channels/test' })) };
+    let action = 'template-save', replace = false;
+    let fields = { name: 'Session-Start', title: 'Evening session', message: 'We are live @everyone' };
+    interaction.options = { getSubcommand: () => action, getString: key => fields[key], getBoolean: () => replace };
+    await usePlus(interaction);
+    await assert.rejects(usePlus(interaction), /rejected/);
+    replace = true;
+    fields = { ...fields, title: 'Weekend session' };
+    await usePlus(interaction);
+    action = 'template-list';
+    assert.match(await usePlus(interaction), /session-start.*Weekend session/);
+    action = 'template-preview';
+    await plus.execute(interaction);
+    assert.equal(interaction.deferReply.mock.calls[0].arguments[0].flags, F.Ephemeral);
+    const preview = interaction.editReply.mock.calls[0].arguments[0];
+    assert.equal(preview.components[0].accent_color, 0xAABBCC);
+    assert.match(JSON.stringify(preview), /Weekend session.*Private preview/);
+    assert.deepEqual(preview.allowedMentions.parse, []);
+    assert.equal(interaction.channel.send.mock.callCount(), 0);
+
+    action = 'template-post';
+    interaction.channel.permissionsFor = () => new PermissionsBitField(P.ViewChannel);
+    await assert.rejects(usePlus(interaction), /denied/);
+    interaction.channel.permissionsFor = () => new PermissionsBitField(P.Administrator);
+    assert.match(await usePlus(interaction), /Open announcement/);
+    const posted = interaction.channel.send.mock.calls[0].arguments[0];
+    assert.deepEqual(posted.allowedMentions.parse, []);
+    assert.match(JSON.stringify(posted), /Weekend session/);
+    assert.doesNotMatch(JSON.stringify(posted), /Private preview/);
+    action = 'announce';
+    await assert.rejects(usePlus(interaction), /rejected/);
+    action = 'template-delete';
+    await usePlus(interaction);
+    action = 'template-preview';
+    await assert.rejects(usePlus(interaction), /rejected/);
+});
+
+test('Plus templates are scoped to each server, bounded, and inactive on revoked access', async t => {
+    const { client, interaction, records } = setup(t);
+    const otherGuild = { ...interaction.guild, id: other };
+    client.guilds.cache.set(other, otherGuild);
+    await managePlus(client, dev, id, 'grant');
+    await managePlus(client, dev, other, 'grant');
+    let action = 'template-save', name = 'welcome';
+    interaction.options = { getSubcommand: () => action, getString: key => key === 'name' ? name : 'Draft', getBoolean: () => false };
+    await assert.rejects(usePlus({ ...interaction, memberPermissions: new PermissionsBitField() }), /denied/);
+    await usePlus(interaction);
+    action = 'template-list';
+    assert.match(await usePlus({ ...interaction, guild: otherGuild }), /No templates/);
+    action = 'template-save';
+    for (let i = 0; i < 11; i++) {
+        name = 'template-' + i;
+        await usePlus(interaction);
+    }
+    name = 'one-too-many';
+    await assert.rejects(usePlus(interaction), /rejected/);
+    name = '@everyone';
+    await assert.rejects(usePlus(interaction), /rejected/);
+    await managePlus(client, dev, id, 'revoke');
+    action = 'template-list';
+    await assert.rejects(usePlus(interaction), /denied/);
+    assert.equal(records.get('aetherPlus:'+id).templates.length, 12);
+    await managePlus(client, dev, id, 'grant');
+    assert.match(await usePlus(interaction), /welcome/);
+    assert.equal(records.get('aetherPlus:'+other).templates.length, 0);
 });
 
 test('profile image accepts bounded Discord files, re-encodes, blocks URLs and oversized streams', async () => {
