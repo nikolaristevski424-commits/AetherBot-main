@@ -38,7 +38,8 @@ test('redesign respects reduced motion and avoids fake health claims',()=>{
  assert.match(css,/@media \(prefers-reduced-motion: no-preference\)/);
  assert.match(css,/html\[data-theme="dark"\]/);
  const home=read('index.html');
- assert.match(home,/liberty-dusk-small\.webp/);
+ assert.match(home,/Example workspace/);
+ assert.doesNotMatch(home,/liberty-dusk|night-sky|data-autoplay/);
  assert.doesNotMatch(home,/ILLUSTRATIVE PRODUCT PREVIEW|pill-live/);
  assert.ok(!home.includes('600Servers'));
 });
