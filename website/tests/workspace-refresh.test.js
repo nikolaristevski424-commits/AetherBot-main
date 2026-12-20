@@ -48,15 +48,17 @@ test('brand-themed motion is optional and the advertised Plus upgrade has no uns
   assert.doesNotMatch(features, /350\s*Robux|24\/7 support/);
 });
 
-test('public and staff navigation share the square vector and preserve standalone logo labels', () => {
-  const icon = read('assets/aether-symbol.svg');
-  assert.match(icon, /viewBox="0 0 64 64"/);
-  assert.doesNotMatch(icon, /<image|<script|<text/);
+test('public and staff navigation share the official emblem and preserve standalone logo labels', () => {
+  const icon = read('assets/aether-orbit.svg');
+  assert.match(icon, /viewBox="-9 -21 276 276"/);
+  assert.ok(icon.includes("data:image/webp;base64," + readFileSync(new URL("../assets/aether-mark.webp", import.meta.url)).toString("base64")));
+  assert.match(read("index.html"), /class="home-logo-art"><img src="\/assets\/aether-logo\.webp"/);
+  assert.doesNotMatch(icon, /<script|<text/);
   for (const page of [...Object.values(groups).flat(), 'application']) {
     const html = page === 'application' ? renderApplication('apply-staff', { username: 'Example' }) :
       read(page.endsWith('.html') ? page : page + '/index.html');
-    assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/assets\/aether-symbol\.svg">/, page);
+    assert.match(html, /<link rel="icon" type="image\/svg\+xml" href="\/assets\/aether-orbit\.svg">/, page);
     assert.doesNotMatch(html, /<img src="\/assets\/aether-mark\.webp"/, page);
   }
-  assert.match(read('companion/sw.js'), /\/assets\/aether-symbol\.svg/);
+  assert.match(read('companion/sw.js'), /\/assets\/aether-orbit\.svg/);
 });

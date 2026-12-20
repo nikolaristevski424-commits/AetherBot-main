@@ -41,7 +41,7 @@ test('the Wispbyte CAD setting has three choices and privacy-safe backend contro
  const html=read('cad/index.html');
  assert.match(html,/id="consoleRoot"/);
  const worker=read('companion/sw.js');
- assert.match(worker,/aether-companion-v14/);
+ assert.match(worker,/aether-companion-v15/);
  assert.match(worker,/\/assets\/experience\.css/);
 });
 

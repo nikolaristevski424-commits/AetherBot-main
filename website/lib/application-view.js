@@ -17,13 +17,13 @@ export function renderApplication(page, account) {
     return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101329"><meta name="robots" content="noindex,nofollow"><title>${name} Application | Aether</title>
-<link rel="icon" type="image/svg+xml" href="/assets/aether-symbol.svg"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/theme.css">
+<link rel="icon" type="image/svg+xml" href="/assets/aether-orbit.svg"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/theme.css">
 <link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/applications.css"><link rel="stylesheet" href="/assets/workspace-chrome.css"><link rel="stylesheet" href="/assets/application-workspace-refresh.css">
 <script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/applications.js"></script><script type="module" src="/assets/application-intake.js"></script>
 <link rel="stylesheet" href="/assets/site-motion.css">
 </head><body class="application-workspace aether-refresh"><a class="skip" href="#main">Skip to your application</a>
 <header class="site-header" id="siteHeader"><div class="container nav-inner">
-<a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-symbol.svg" alt="" width="32" height="32"></span><span class="aether-wordmark" aria-hidden="true">Aether</span></a>
+<a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-orbit.svg" alt="" width="32" height="32"></span><span class="aether-wordmark" aria-hidden="true">Aether</span></a>
 <nav class="nav-links" id="siteNav" aria-label="Main navigation"><a href="/apply/">Open roles</a><a href="/docs/">Docs</a></nav>
 <div class="nav-actions"><a class="btn btn-ghost btn-small" href="/profile/" data-auth-link aria-label="Your profile">Your profile</a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-controls="siteNav" aria-expanded="false">☰</button></div>
 </div></header>

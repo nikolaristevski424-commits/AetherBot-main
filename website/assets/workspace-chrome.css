@@ -67,24 +67,24 @@ html body.aether-refresh footer.footer .footer-grid { row-gap:22px; margin-botto
 html body.aether-refresh footer.footer .footer-grid>div>a:not(.brand) { margin:2px 0; line-height:1.65; }
 html body.aether-refresh footer.footer .footer-bottom { margin-top:14px; }
 
-/* One vector silhouette at favicon, masthead, and footer sizes. */
+/* Frame the official emblem consistently in the masthead and footer. */
 html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon {
-  display:inline-grid; width:32px; height:32px; flex:0 0 32px; padding:0;
+  display:inline-grid; width:40px; height:40px; flex:0 0 40px; padding:0;
   place-items:center; background:none; border:0; border-radius:7px; box-shadow:none; overflow:visible;
 }
 html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon>img {
-  width:32px; height:32px; max-width:100%; object-fit:contain;
+  width:40px; height:40px; max-width:100%; object-fit:contain;
 }
 html body.aether-refresh :is(.site-header,.control-header,.footer) a.brand { display:inline-flex; align-items:center; gap:9px; text-decoration:none; }
 .aether-wordmark { color:var(--refresh-ink); font-weight:800; font-size:1.25rem; letter-spacing:-.045em; }
 html body.aether-refresh .site-header { border-image:none; border-top:0; }
 html body.aether-refresh .site-header::after { display:none; }
 /* Do not inherit crop/overscan rules intended for the old square artwork. */
-html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon:has(img[src$="aether-symbol.svg"]) {
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon:has(img[src$="aether-orbit.svg"]) {
   border:0; background:none; overflow:visible; transform:none; margin:0;
 }
-html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon>img[src$="aether-symbol.svg"] {
-  position:static; inset:auto; width:32px; height:32px; max-width:none;
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon>img[src$="aether-orbit.svg"] {
+  position:static; inset:auto; width:40px; height:40px; max-width:none;
   margin:0; border-radius:7px; clip-path:none; transform:none; opacity:1;
 }
 html body.aether-refresh footer.footer .footer-grid h4 {

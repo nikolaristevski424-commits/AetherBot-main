@@ -47,7 +47,7 @@ test('redesign respects reduced motion and avoids fake health claims',()=>{
 test('installed ER:LC companion caches the latest Aether theme layer',()=>{
  const worker=read('companion/sw.js');
  assert.match(worker,/\/assets\/aether-ui\.css/);
- assert.match(worker,/aether-companion-v14/);
+ assert.match(worker,/aether-companion-v15/);
 });
 
 test('visual stylesheet syntax has balanced block delimiters',()=>{
