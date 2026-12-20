@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AuditLogEvent, ChannelType, PermissionFlagsBits as P } from 'discord.js';
 import { announceInstallation, sendOptedInWelcome } from '../src/services/installWelcome.js';
+import guildCreate from '../src/events/guildCreate.js';
 import { db } from '../src/utils/database.js';
 
 function scene(t, { auditPermission = true, closed = false } = {}) {
@@ -9,7 +10,7 @@ function scene(t, { auditPermission = true, closed = false } = {}) {
     t.mock.method(db, 'isAvailable', () => true);
     t.mock.method(db, 'get', async key => map.get(key));
     t.mock.method(db, 'set', async (key, value) => (map.set(key, value), true));
-    t.mock.method(db, 'flush', () => {});
+    t.mock.method(db, 'setDurably', async (key, value) => (map.set(key, value), true));
     const posts = [], dms = [], replies = [];
     const id = '123', joinedAt = Date.now();
     const makeChannel = (name, visible) => ({
@@ -33,7 +34,7 @@ function scene(t, { auditPermission = true, closed = false } = {}) {
     };
     const client = { user: { id: 'bot' } };
     const click = (userId = 'installer') => sendOptedInWelcome({
-        client, guildId: id, message: { author: { id: 'bot' } }, customId: posts[0].message.components[0].components[0].custom_id,
+        client, guild, guildId: id, message: { author: { id: 'bot' } }, customId: posts[0].message.components[0].components[0].custom_id,
         user: { id: userId, async send(message) { dms.push(message); if (closed) throw Error('DM closed'); } },
         async deferReply() {},
         async editReply(message) { replies.push(message); },
@@ -43,10 +44,11 @@ function scene(t, { auditPermission = true, closed = false } = {}) {
 
 test('one public welcome per install; only verified installer explicitly opts in to one DM', async t => {
     const { guild, client, posts, dms, replies, click } = scene(t);
-    await Promise.all([announceInstallation(guild, client), announceInstallation(guild, client)]);
+    await Promise.all([guildCreate.execute(guild, client), guildCreate.execute(guild, client)]);
     assert.equal(posts.length, 1);
     assert.equal(posts[0].name, 'general');
     assert.match(posts[0].message.content, /\/setup/);
+    assert.match(posts[0].message.content, /\/aether support/);
     assert.deepEqual(posts[0].message.allowedMentions.parse, []);
     assert.equal(dms.length, 0);
     await click('another-user');
@@ -54,7 +56,8 @@ test('one public welcome per install; only verified installer explicitly opts in
     await Promise.all([click(), click()]);
     assert.equal(dms.length, 1);
     assert.deepEqual(dms[0].allowedMentions.parse, []);
-    assert.match(replies[1].content, /sent/);
+    assert.ok(replies.some(reply => /sent/.test(reply.content)));
+    assert.equal(db.setDurably.mock.calls.some(call => JSON.stringify(call.arguments[1]).includes('installer')), false);
 });
 
 test('without audit access no installer DM option is shown; closed DMs fall back to setup', async t => {
@@ -73,5 +76,26 @@ test('without audit access no installer DM option is shown; closed DMs fall back
         assert.match(replies[0].content, /couldn’t open your DMs/);
         await click();
         assert.equal(dms.length, 1);
+    });
+});
+
+test('skip prior joins, servers without a suitable public channel, and undurable posts', async t => {
+    await t.test('old connection', async t => {
+        const { guild, client, posts } = scene(t);
+        guild.members.me.joinedTimestamp -= 180_000;
+        await announceInstallation(guild, client);
+        assert.equal(posts.length, 0);
+    });
+    await t.test('no public channel', async t => {
+        const { guild, client, posts } = scene(t);
+        guild.channels.cache.delete('general');
+        await announceInstallation(guild, client);
+        assert.equal(posts.length, 0);
+    });
+    await t.test('storage unavailable', async t => {
+        const { guild, client, posts } = scene(t);
+        db.setDurably.mock.mockImplementation(async () => false);
+        await announceInstallation(guild, client);
+        assert.equal(posts.length, 0);
     });
 });
