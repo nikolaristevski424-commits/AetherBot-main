@@ -79,3 +79,35 @@ html[data-theme] .product-refresh .plus-sample p{color:#e1e1e7}
  html[data-theme] .product-refresh .feature-routes,.product-refresh .plus-perks,.product-refresh .product-article .guide-flow,.product-refresh .product-article .guide-comparison{grid-template-columns:minmax(0,1fr)!important}
  html[data-theme] .product-refresh .feature-routes a{min-height:0}
 }
+
+/* Continue the homepage's hierarchy on the main product and Plus page. */
+html[data-theme] body.product-refresh {
+  --paper:#fbfbfd; --surface:#fff; --ink:#171827; --quiet:#50566b; --line:#dce0ed; --wash:#eef0fc; --link:#3d44b2;
+  --aether-heading:"DM Sans",system-ui,sans-serif;
+  font-family:"DM Sans",system-ui,sans-serif;
+}
+html[data-theme="dark"] body.product-refresh {
+  --paper:#12131d; --surface:#1a1c29; --ink:#f4f4fc; --quiet:#b1b5ca; --line:#36384b; --wash:#222642; --link:#bac3ff;
+}
+html[data-theme] .product-refresh :is(h1,h2,h3) { font-family:var(--aether-heading); }
+html[data-theme] .product-features .feature-guide { padding-top:0; }
+html[data-theme] .product-features .features-lead { padding-block:clamp(38px,5vw,68px) 32px; align-items:center; }
+html[data-theme] .product-features .features-lead h1 {
+  font-size:clamp(2.35rem,5.5vw,4.125rem); line-height:1.04; margin-block:10px 12px;
+  transform:none; animation:none; opacity:1; clip-path:none;
+}
+html[data-theme] .product-features .features-jump { align-self:center; overflow:hidden; }
+html[data-theme] .product-features .features-jump a { padding:11px 14px; }
+html[data-theme] .product-features .features-jump a:first-child { border-top:0; }
+html[data-theme] .product-features .features-catalog { padding-block:35px 42px; }
+html[data-theme] .product-features :is(.features-catalog, .plus-showcase) h2 {
+  font-size:clamp(1.7rem,3.8vw,2.8rem); line-height:1.16; letter-spacing:-.045em; margin:8px 0 14px;
+}
+html[data-theme] .product-features .plus-showcase { padding:clamp(16px,3.2vw,37px); border-radius:12px; background:var(--paper); }
+html[data-theme] .product-features .plus-showcase .plus-purchase { padding:17px; align-items:center; }
+html[data-theme] .product-features .plus-purchase p { max-width:67ch; }
+html[data-theme] .product-features .plus-designer { padding:clamp(14px,2vw,23px); }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme] .product-features .feature-routes a { transition:border-color 160ms ease, background-color 160ms ease; }
+}
+html[data-theme] .product-features .feature-routes a:hover { border-color:var(--link); }

@@ -10,7 +10,7 @@ test('public product pages expose the redesign and retain their existing control
   assert.match(home, /href="\/assets\/home-workspace\.css"/);
   assert.match(features, /href="\/assets\/marketing\.css"/);
   assert.match(home, /class="home-console"/);
-  assert.match(home, /PRODUCT DEMO/);
+  assert.match(home, /Product demo/);
   for (const target of ['capabilities-title', 'map', 'plus-title']) {
     assert.ok(home.includes('href="#' + target + '"'));
     assert.ok(home.includes('id="' + target + '"'));
