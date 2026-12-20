@@ -14,8 +14,9 @@
   <script defer src="/assets/main.js"></script>
   <script defer src="/assets/theme.js"></script>
   <script defer src="/assets/community.js"></script>
+<link rel="stylesheet" href="/assets/workspace-chrome.css"><link rel="stylesheet" href="/assets/operator-refresh.css">
 </head>
-<body data-community-page="profile">
+<body class="operator-interface operator-profile aether-refresh" data-community-page="profile">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="siteHeader"><div class="container nav-inner">
     <a class="brand" href="/" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
@@ -30,6 +31,7 @@
   </div></header>
   <main class="container publication-main" id="main">
     <header class="publication-heading community-heading"><h1>Your Aether profile</h1><p>Manage the name you use in the Aether community.</p></header>
+    <nav class="operator-tabs" aria-label="Account links"><a href="/profile/" aria-current="page">Profile</a><a href="/dashboard/">Server dashboard</a><a href="/docs/">Help</a></nav>
     <div class="community-layout">
       <section id="profileCard" class="community-card" aria-labelledby="profileIdentity">
         <div class="profile-identity"><img id="profileAvatar" width="64" height="64" alt="" hidden><div><h2 id="profileIdentity">Discord account</h2><p id="profileDiscord">Loading your account…</p></div></div>

@@ -24,12 +24,12 @@ test('public documentation focuses on product use, not developer tokens',()=>{
  assert.doesNotMatch(docs,/AETHER_DISCORD_CLIENT_SECRET|AETHER_BRIDGE_SECRET|Vercel Environment Variables|private signed API bridge/);
  assert.doesNotMatch(faq,/Do I need to put my bot token|AETHER_SESSION_SECRET|Vercel/);
 });
-test('the homepage shows the public postal map and links to the authenticated CAD',()=>{
+test('the homepage links to the public postal map and links to the authenticated CAD',()=>{
  const html=read('index.html');
  const config=JSON.parse(read('vercel.json'));
- assert.ok(html.includes('src="/media/erlc-postal-map.webp"'));
+ assert.ok(html.includes('href="/media/erlc-postal-map.webp"'));
  assert.ok(html.includes('href="https://aether.wispbyte.app/cad/"'));
- assert.ok(html.includes('Official ER:LC map imagery'));
+ assert.ok(html.includes('Postal map'));
  assert.deepEqual(config.rewrites.find(rule=>rule.source==='/media/erlc-postal-map.webp'), {
    source:'/media/erlc-postal-map.webp',
    destination:'https://aether.wispbyte.app/cad/map-image/fall-postals',
@@ -41,7 +41,7 @@ test('the Wispbyte CAD setting has three choices and privacy-safe backend contro
  const html=read('cad/index.html');
  assert.match(html,/id="consoleRoot"/);
  const worker=read('companion/sw.js');
- assert.match(worker,/aether-companion-v11/);
+ assert.match(worker,/aether-companion-v12/);
  assert.match(worker,/\/assets\/experience\.css/);
 });
 
@@ -74,48 +74,29 @@ test('navigation and animations are keyboard accessible and respect reduced moti
  assert.match(motion,/cancelAnimationFrame/);
 });
 
-test('the Discord tour links to real public commands and provides manual playback controls',()=>{
+test('homepage tabs are keyboard operable, local examples with real command links',()=>{
  const home=read('index.html');
- const tour=read('assets/tour.js');
+ const demo=read('assets/home-workspace.js');
  const actions=new Set(JSON.parse(read('assets/commands.json')).flatMap(group=>group.actions.map(a=>a.path)));
- const commands=[...home.matchAll(/class="tour-panel"[^>]*data-command="\/([^"]+)"/g)].map(m=>m[1]);
- assert.equal(commands.length,4);
- for(const command of commands)assert.ok(actions.has(command),command);
- assert.match(home,/Example server/);
- assert.match(home,/class="tour-play"/);
- assert.match(home,/class="sky-toggle"/);
- assert.match(tour,/prefers-reduced-motion: reduce/);
- assert.match(tour,/aria-selected/);
- assert.match(tour,/ArrowLeft/);
- assert.match(tour,/visibilitychange/);
- assert.doesNotMatch(tour,/fetch\(|XMLHttpRequest|WebSocket/);
+ for(const command of ['setup','cases','cad calls'])assert.ok(actions.has(command),command);
+ for(const match of home.matchAll(/data-panel="([^"]+)"/g))assert.ok(home.includes('id="'+match[1]+'"'));
+ assert.equal([...home.matchAll(/data-panel=/g)].length,3);
+ assert.match(home,/not a live dispatch board/);
+ assert.match(demo,/role', 'tablist'/);
+ assert.match(demo,/aria-selected/);
+ assert.match(demo,/ArrowLeft/);
+ assert.match(demo,/focus\(\)/);
+ assert.doesNotMatch(demo,/fetch\(|XMLHttpRequest|WebSocket|setInterval|setTimeout/);
+ assert.doesNotMatch(home,/class="patrol-roster"|class="sky-toggle"|class="tour-composer"/);
 });
 
-test('patrol animation stays on the public map and uses the same players as the command demo',()=>{
+test('homepage preserves a usable setup, dashboard and search path without client script',()=>{
  const home=read('index.html');
- const patrol=read('assets/patrol.js');
- const roster=home.match(/<div class="patrol-roster"[\s\S]+?<\/div>/)[0];
- const players=[...roster.matchAll(/<b>([^<]+)<\/b>/g)].map(m=>m[1]);
- assert.equal(players.length,3);
- const reply=home.match(/id="roster"[\s\S]*?<a href=/)[0];
- for(const name of players)assert.ok(reply.includes('<b>'+name+'</b>'));
- assert.equal((patrol.match(/\['M\d+/g)||[]).length,players.length);
- assert.match(home,/simulated player/);
- assert.match(home,/id="mapPins"/);
- assert.equal(home.match(/class="patrol-toggle"/g).length,2);
- assert.match(patrol,/getPointAtLength/);
- assert.match(patrol,/prefers-reduced-motion: reduce/);
- assert.match(patrol,/visibilitychange/);
- assert.match(patrol,/IntersectionObserver/);
- assert.doesNotMatch(patrol,/fetch\(|XMLHttpRequest|WebSocket|\/api\/|localStorage/);
-});
-test('command animation is a local example with a decorative composer',()=>{
- const home=read('index.html');
- const tour=home.slice(home.indexOf('class="tour-chat"'),home.indexOf('class="front-finder"'));
- assert.match(tour,/class="tour-composer" aria-hidden="true"/);
- assert.doesNotMatch(tour,/<(input|textarea|audio|form)\b|contenteditable/);
- assert.match(tour,/Aether is thinking/);
- assert.equal((tour.match(/data-description="/g)||[]).length,4);
- assert.ok(tour.includes('Aether Dispatch · 2 active calls'));
- assert.ok(tour.includes('id="tourElapsed"'));
+ assert.match(home,/\/docs\/#beginner-setup/);
+ assert.match(home,/\/docs\/#advanced-setup/);
+ assert.match(home,/\/dashboard\//);
+ assert.match(home,/<form action="\/commands\/" role="search">/);
+ assert.match(home,/label[^>]+for="home-command"/);
+ assert.match(home,/id="demo-panel-dispatch"[^>]*hidden/);
+ assert.doesNotMatch(home,/class="home-demo-panel" id="demo-panel-setup"[^>]*hidden/);
 });

@@ -1,0 +1,24 @@
+body.aether-refresh.application-workspace { background:var(--refresh-bg); color:var(--refresh-ink); }
+body.aether-refresh .app-workspace { width:min(calc(100% - 36px),1060px); padding:32px 0 65px; }
+body.aether-refresh .app-workspace .app-back { color:var(--refresh-accent); font-weight:700; font-size:13px; }
+body.aether-refresh .app-workspace-hero { padding:23px 0 25px; margin:0 0 15px; border-bottom:1px solid var(--refresh-border); background:none; }
+body.aether-refresh .app-workspace-hero h1 { font-size:clamp(32px,5vw,60px); margin:9px 0; color:var(--refresh-ink); }
+body.aether-refresh .app-workspace-hero p { color:var(--refresh-muted); margin:0; }
+body.aether-refresh .app-workspace .app-eyebrow { color:var(--refresh-accent); font:650 11px/1.4 ui-monospace,monospace; letter-spacing:.06em; }
+body.aether-refresh .app-workspace .app-eyebrow span { color:var(--refresh-muted); background:var(--refresh-soft); border-color:var(--refresh-border); }
+body.aether-refresh .app-columns { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(230px,1fr); gap:24px; align-items:start; }
+body.aether-refresh .app-sheet, body.aether-refresh .app-side>section, body.aether-refresh .app-side>.app-account {
+  border:1px solid var(--refresh-border); border-radius:7px; background:var(--refresh-panel); box-shadow:none; color:var(--refresh-ink);
+}
+body.aether-refresh .app-sheet { padding:clamp(15px,3vw,27px); }
+body.aether-refresh .app-sheet header h2 { font-size:24px; margin:0 0 5px; color:var(--refresh-ink); }
+body.aether-refresh .app-sheet header p,body.aether-refresh .app-side p,body.aether-refresh .app-side li { color:var(--refresh-muted); }
+body.aether-refresh .app-sheet label,body.aether-refresh .app-sheet legend,body.aether-refresh .app-side h2,body.aether-refresh .app-account strong { color:var(--refresh-ink); }
+body.aether-refresh .app-sheet fieldset { border:0; border-top:1px solid var(--refresh-border); padding:13px 0 0; }
+body.aether-refresh .app-sheet legend span,body.aether-refresh .app-account-icon { color:var(--refresh-accent); border:1px solid var(--refresh-border); background:var(--refresh-soft); }
+body.aether-refresh .app-sheet input,body.aether-refresh .app-sheet textarea { background:var(--refresh-bg); color:var(--refresh-ink); border:1px solid var(--refresh-border); border-radius:5px; }
+body.aether-refresh .app-sheet .application-preview { background:var(--refresh-soft); border-color:var(--refresh-border); }
+body.aether-refresh .app-workspace .btn { border-radius:5px; box-shadow:none; }
+body.aether-refresh .app-workspace .btn-primary { background:var(--refresh-accent); border-color:var(--refresh-accent); color:var(--refresh-active); }
+body.aether-refresh .app-workspace .btn-ghost { background:var(--refresh-panel); border-color:var(--refresh-border); color:var(--refresh-ink); }
+@media(max-width:720px) { body.aether-refresh .app-columns { grid-template-columns:minmax(0,1fr); } }

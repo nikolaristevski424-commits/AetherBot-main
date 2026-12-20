@@ -7,15 +7,19 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 test('public product pages expose the redesign and retain their existing controls', () => {
   const home = read('index.html');
   const features = read('features/index.html');
-  for (const html of [home, features]) {
-    assert.match(html, /href="\/assets\/marketing\.css"/);
-  }
-  assert.match(home, /class="hero-scene"/);
+  assert.match(home, /href="\/assets\/home-workspace\.css"/);
+  assert.match(features, /href="\/assets\/marketing\.css"/);
+  assert.match(home, /class="home-console"/);
   assert.match(home, /PRODUCT DEMO/);
   for (const target of ['capabilities-title', 'map', 'plus-title']) {
     assert.ok(home.includes('href="#' + target + '"'));
     assert.ok(home.includes('id="' + target + '"'));
   }
+  assert.match(home, /href="\/docs\/#beginner-setup"/);
+  assert.match(home, /href="\/docs\/#advanced-setup"/);
+  assert.match(home, /name="q"/);
+  assert.match(home, /discord\.com\/oauth2\/authorize\?client_id=\d+&amp;scope=bot%20applications\.commands" data-invite/);
+  assert.match(read('docs/index.html'), /id="erlc-setup"/);
   for (const id of ['previewName', 'previewAuthor', 'previewIcon', 'previewCard']) {
     assert.ok(features.includes('id="' + id + '"'));
   }

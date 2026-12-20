@@ -1,9 +1,11 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#131935"><meta name="description" content="Aether – premium Discord server management, ER:LC dispatch, CAD, moderation and staff tools."><title>Documentation | Aether</title><link rel="icon" type="image/webp" href="/assets/aether-mark.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/main.js"></script><link rel="stylesheet" href="/assets/theme.css"><script defer src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/quicknav.css"><script defer src="/assets/quicknav.js"></script><link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/experience.css"><script defer src="/assets/experience.js"></script><link rel="stylesheet" href="/assets/aether-ui.css">
-</head><body class=""><a class="skip" href="#main">Skip to content</a><header class="site-header" id="siteHeader"><div class="container nav-inner">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f6f5ef"><meta name="description" content="Aether – premium Discord server management, ER:LC dispatch, CAD, moderation and staff tools."><title>Documentation | Aether</title><link rel="icon" type="image/webp" href="/assets/aether-mark.webp"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/main.js"></script><link rel="stylesheet" href="/assets/theme.css"><script defer src="/assets/theme.js"></script><link rel="stylesheet" href="/assets/quicknav.css"><script defer src="/assets/quicknav.js"></script><link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/experience.css"><script defer src="/assets/experience.js"></script><link rel="stylesheet" href="/assets/aether-ui.css">
+<link rel="stylesheet" href="/assets/workspace-chrome.css">
+<link rel="stylesheet" href="/assets/product-refresh.css"></head><body class="product-refresh product-docs-refresh aether-refresh"><a class="skip" href="#main">Skip to content</a><header class="site-header" id="siteHeader"><div class="container nav-inner">
 <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
 <nav id="siteNav" class="nav-links" aria-label="Main navigation"><a href="/features/" >Features</a><a href="/protection/">Protection</a><a href="/commands/" >Commands</a><a href="/docs/" aria-current="page">Docs</a><a class="nav-cad-link" href="https://aether.wispbyte.app/cad/">CAD <span aria-hidden="true">↗</span></a></nav>
 <div class="nav-actions"><a class="btn btn-ghost btn-small" href="/dashboard/">Dashboard</a><a class="btn btn-primary btn-small" href="/login/" data-auth-link>Sign in <span class="arrow">↗</span></a><button id="menuToggle" aria-label="Toggle navigation" aria-controls="siteNav" aria-expanded="false" class="menu-toggle" type="button">☰</button></div></div></header><main id="main">
- <section class="page-hero"><div class="container"><span class="eyebrow">AETHER / USER GUIDE</span><h1>Get moving, not configuring.</h1><p>The essentials for server managers, dispatchers and officers. No hosting setup or developer credentials required.</p></div></section>
+ <section class="page-hero"><div class="container"><span class="eyebrow">AETHER / USER GUIDE</span><h1>Set up Aether.</h1><p>Start with Discord. Add ER:LC dispatch when your team needs it.</p></div></section>
+ <div class="container product-reading"><nav class="product-index" aria-label="On this page"><strong>On this page</strong><a href="#server-setup">01 · Discord setup</a><a href="#erlc-setup">02 · ER:LC setup</a><a href="#cad-modes">03 · CAD interfaces</a><a href="#staff-shortcuts">04 · Staff shortcuts</a></nav><div class="product-article">
  <section class="section section-tight" id="server-setup" aria-labelledby="server-setup-title"><div class="container">
   <div class="section-heading"><span class="eyebrow">DISCORD SETUP</span><h2 id="server-setup-title">Set up your server</h2><p>Invite Aether, then run the setup command in the Discord server you manage. You need Manage Server. The setup menus are private and stay in Discord.</p></div>
   <div class="guide-comparison">
@@ -18,8 +20,8 @@
   </div>
   <div class="row" style="gap:12px;flex-wrap:wrap;margin-top:24px"><a class="btn btn-primary" href="/login/" data-invite>Invite Aether ↗</a><a class="btn btn-ghost" href="/faq/#setup-help">Troubleshoot setup ↗</a><a class="btn btn-ghost" href="/apply/">Team applications ↗</a></div>
  </div></section>
- <section class="section"><div class="container">
-  <div class="section-heading reveal"><span class="eyebrow">GET STARTED IN MINUTES</span><h2>Set up your shift.</h2><p>Your Discord permissions determine which tools you can use. Aether keeps dispatch, officer records and server management connected.</p></div>
+ <section class="section" id="erlc-setup"><div class="container">
+  <div class="section-heading reveal"><span class="eyebrow">ER:LC SETUP</span><h2>Set up ER:LC dispatch.</h2><p>Your Discord permissions determine which tools you can use. Aether keeps dispatch, officer records and server management connected.</p></div>
   <div class="guide-flow">
    <article class="guide-step reveal"><span>01 / SERVER OWNER</span><h3>Finish Discord setup</h3><p>Set up your trusted roles first. If you only want the Discord bot, you can stop there and configure the features you need later.</p><a class="btn btn-ghost btn-small" href="#server-setup">Review server setup ↗</a></article>
    <article class="guide-step reveal"><span>02 / CAD MANAGER</span><h3>Choose how CAD works</h3><p>Run <code>/cad interface</code> to choose Discord, Web or Hybrid. You can also change this in the CAD manager settings.</p><a class="btn btn-ghost btn-small" href="https://aether.wispbyte.app/cad/">Open CAD ↗</a></article>
@@ -27,7 +29,7 @@
    <article class="guide-step reveal"><span>04 / GO LIVE</span><h3>Run your first scenario</h3><p>Use <code>/911</code> for fictional calls, respond from Discord or the web, and search MDT records as required.</p><a class="btn btn-ghost btn-small" href="/commands/">Browse commands ↗</a></article>
   </div>
  </div></section>
- <section class="section showcase-section"><div class="container">
+ <section class="section showcase-section" id="cad-modes"><div class="container">
  <div class="section-heading reveal"><span class="eyebrow">ONE DATABASE, THREE WAYS TO WORK</span><h2>Pick the setup that fits your team.</h2><p>The mode changes your preferred interface, not the underlying CAD data or Discord permissions.</p></div>
  <div class="guide-comparison">
   <article class="guide-choice"><span class="guide-choice-number">01</span><h3>Discord-first</h3><p>Great for small teams who want fast commands, rich incident cards and short roleplay sessions.</p><code>/cad interface mode:Discord</code><span>Dispatch alerts, Respond buttons, BOLO lookups</span></article>
@@ -35,13 +37,13 @@
   <article class="guide-choice choice-featured"><span class="guide-choice-number">03 / RECOMMENDED</span><h3>Hybrid</h3><p>Web dispatchers and Discord officers work together without duplicate records or different case IDs.</p><code>/cad interface mode:Hybrid</code><span>Both interfaces share incident and audit data</span></article>
  </div>
  </div></section>
- <section class="section"><div class="container">
+ <section class="section" id="staff-shortcuts"><div class="container">
  <div class="section-heading reveal"><span class="eyebrow">FOR YOUR STAFF</span><h2>Useful shortcuts.</h2></div>
  <div class="guide-shortcuts"><div><code>/cad calls</code><span>Check the dispatch queue</span></div><div><code>/cad mdt search</code><span>Find fictional people, vehicles and BOLOs</span></div><div><code>/cad panic</code><span>Issue a priority roleplay alert when on duty</span></div><div><code>/cad bolo add</code><span>Issue an active lookout alert</span></div><div><code>/cad unit</code><span>Update callsign and availability</span></div><div><code>/cad dashboard</code><span>Open the connected web workflow</span></div></div>
  <p class="guide-disclaimer">Aether CAD is for Roblox roleplay only. It is not affiliated with real-world emergency services. Do not store real personal information in fictional records.</p>
  </div></section>
- <section class="container section-tight"><div class="cta-band reveal"><span class="eyebrow" style="color:#bdcaff">Ready when your server is</span><h2>Your next shift starts here.</h2><p>Stay in Discord, open the web CAD, or use both together.</p><div class="row" style="margin-top:25px;flex-wrap:wrap"><a class="btn btn-white" href="https://aether.wispbyte.app/cad/">Launch CAD ↗</a><a class="btn btn-outline" href="/dashboard/">Open dashboard →</a></div></div></section>
- </main><footer class="footer"><div class="container"><div class="footer-grid">
+ <section class="container section-tight"><div class="cta-band reveal"><span class="eyebrow">Ready when your server is</span><h2>Your next shift starts here.</h2><p>Stay in Discord, open the web CAD, or use both together.</p><div class="row" style="margin-top:25px;flex-wrap:wrap"><a class="btn btn-white" href="https://aether.wispbyte.app/cad/">Launch CAD ↗</a><a class="btn btn-outline" href="/dashboard/">Open dashboard →</a></div></div></section>
+ </div></div></main><footer class="footer"><div class="container"><div class="footer-grid">
 <div><a href="/" class="brand"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a><p>Your Discord command center for safer communities, organized staff teams, and better ER:LC roleplay dispatch.</p></div>
 <div><h4>Product</h4><a href="/features/">Features</a><a href="/commands/">Commands</a><a href="/dashboard/">Dashboard</a><a href="https://aether.wispbyte.app/cad/">CAD / MDT</a></div>
 <div><h4>Resources</h4><a href="/docs/">Getting started</a><a href="/faq/">FAQ</a><a href="/status/">System status</a><a href="/staff/">Staff console</a></div>
