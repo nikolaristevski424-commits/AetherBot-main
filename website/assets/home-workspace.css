@@ -18,7 +18,7 @@ html[data-theme="dark"] body.home-workspace {
 }
 .home-workspace .nav-inner { display:grid; grid-template-columns:1fr auto 1fr; gap:22px; min-height:69px; padding:0; }
 .home-workspace .home-logo { display:inline-flex; align-items:center; gap:9px; justify-self:start; font-weight:800; font-size:22px; letter-spacing:-.045em; color:var(--home-ink); }
-.home-workspace .home-logo img { width:32px; height:32px; flex:none; }
+.home-workspace .home-logo img { width:42px; height:42px; flex:none; }
 .home-workspace .nav-links { gap:28px; }
 .home-workspace .nav-links a { color:var(--home-muted); font-size:14px; font-weight:650; padding:10px 0; white-space:nowrap; }
 .home-workspace .nav-links a:hover,.home-workspace .home-signin:hover { color:var(--home-accent); }
@@ -41,7 +41,9 @@ html[data-theme="dark"] body.home-workspace {
 .home-console { border:1px solid #383b5a; background:#171a30; color:#f4f4fc; border-radius:14px; min-width:0; overflow:hidden; box-shadow:0 14px 34px #13153324; }
 .home-console-bar,.home-console-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#222541; color:#d0d2e7; padding:11px 16px; font-size:12px; }
 .home-console-bar { border-bottom:1px solid #383b5a; }
-.home-console-bar span:first-child { display:inline-flex; align-items:center; gap:7px; font-weight:750; color:#f4f4fc; }
+.home-console-bar .home-demo-brand { display:inline-flex; align-items:center; gap:10px; font-weight:750; color:#f4f4fc; }
+.home-logo-art { display:grid; place-items:center; width:112px; height:89px; overflow:hidden; flex:none; }
+.home-logo-art img { display:block; width:146px; max-width:none; height:146px; margin:-29px -17px; object-fit:contain; }
 .home-example-label { color:#c0c4e3; white-space:nowrap; font-size:11px; }
 .home-demo-tabs { display:flex; gap:19px; background:#1b1e36; padding:0 16px; border-bottom:1px solid #383b5a; }
 .home-demo-tabs button { border:0; border-bottom:2px solid transparent; background:transparent; color:#c1c4dd; min-height:39px; padding:5px 1px; font-size:13px; font-weight:700; }
