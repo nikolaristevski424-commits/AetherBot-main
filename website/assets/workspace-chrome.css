@@ -1,0 +1,68 @@
+/* Shared navigation and reading surface. Page-specific controls retain their own layout. */
+body.aether-refresh {
+  --refresh-bg:#f6f5ef; --refresh-panel:#fffefa; --refresh-ink:#1c2420; --refresh-soft:#e8efe6;
+  --refresh-muted:#526057; --refresh-border:#d6dbd1; --refresh-accent:#176047; --refresh-active:#fff;
+}
+html[data-theme="dark"] body.aether-refresh {
+  --refresh-bg:#141a17; --refresh-panel:#1c2620; --refresh-ink:#eef3ec; --refresh-soft:#23332a;
+  --refresh-muted:#aebcb1; --refresh-border:#38473d; --refresh-accent:#b3e1bd; --refresh-active:#18291d;
+}
+body.aether-refresh:not(.home-workspace) {
+  --bg:var(--refresh-bg); --paper:var(--refresh-panel); --ink:var(--refresh-ink); --muted:var(--refresh-muted);
+  --line:var(--refresh-border); --ink2:var(--refresh-ink); --blue:var(--refresh-accent); --purple:var(--refresh-accent);
+}
+body.aether-refresh:not(.home-workspace) .site-header,
+body.aether-refresh:not(.home-workspace) .site-header.sticky,
+body.aether-refresh .control-header {
+  background:var(--refresh-bg); color:var(--refresh-ink); border-bottom:1px solid var(--refresh-border); box-shadow:none; backdrop-filter:none;
+}
+body.aether-refresh:not(.home-workspace) .site-header::after { display:none; }
+body.aether-refresh:not(.home-workspace) .site-header .nav-inner { min-height:58px; gap:clamp(8px,2vw,22px); }
+body.aether-refresh:not(.home-workspace) .site-header .brand-icon,
+body.aether-refresh .control-header .brand-icon {
+  width:38px; height:38px; background:transparent; border:0; box-shadow:none;
+}
+body.aether-refresh .site-header .nav-links a,body.aether-refresh .control-header .control-nav>a { color:var(--refresh-muted); }
+body.aether-refresh .site-header .nav-links a:hover,body.aether-refresh .control-header .control-nav>a:hover,
+body.aether-refresh .site-header .nav-links a[aria-current="page"],body.aether-refresh .control-header .control-nav>a[aria-current="page"] {
+  color:var(--refresh-accent);
+}
+body.aether-refresh:not(.home-workspace) .site-header .nav-links a[aria-current="page"] { text-decoration:underline; text-underline-offset:4px; }
+body.aether-refresh:not(.home-workspace) .site-header .nav-actions .btn,
+body.aether-refresh:not(.home-workspace) .site-header .aether-theme-toggle,
+body.aether-refresh:not(.home-workspace) .site-header .menu-toggle,
+body.aether-refresh .control-header .aether-theme-toggle {
+  color:var(--refresh-ink); background:var(--refresh-panel); border:1px solid var(--refresh-border); box-shadow:none; border-radius:6px;
+}
+body.aether-refresh:not(.home-workspace) .site-header .nav-actions .btn-primary {
+  color:var(--refresh-active); background:var(--refresh-accent); border-color:var(--refresh-accent);
+}
+body.aether-refresh .control-header .control-nav { padding-block:6px; gap:3px 18px; }
+body.aether-refresh:not(.home-workspace) .footer {
+  background:var(--refresh-bg); border-top:1px solid var(--refresh-border); color:var(--refresh-muted); box-shadow:none;
+}
+body.aether-refresh:not(.home-workspace) .footer h2 { color:var(--refresh-ink); }
+body.aether-refresh:not(.home-workspace) .footer a:not(.btn),body.aether-refresh:not(.home-workspace) .footer p,
+body.aether-refresh:not(.home-workspace) .footer-bottom { color:var(--refresh-muted); }
+body.aether-refresh:not(.home-workspace) .footer a:not(.btn):hover { color:var(--refresh-accent); }
+body.aether-refresh:not(.home-workspace) .footer-bottom { border-color:var(--refresh-border); }
+body.aether-refresh .staff-footer-nav { border-color:var(--refresh-border); }
+body.aether-refresh .staff-footer-title { color:var(--refresh-ink); }
+body.aether-refresh .staff-footer-nav a { color:var(--refresh-accent); background:var(--refresh-soft); border-color:var(--refresh-border); }
+body.aether-refresh :is(a,button,input,textarea,select,summary):focus-visible { outline:3px solid #48a67e; outline-offset:3px; }
+@media(max-width:780px) {
+  body.aether-refresh:not(.home-workspace) .site-header .nav-links { background:var(--refresh-panel); border-color:var(--refresh-border); }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.aether-refresh *, body.aether-refresh *::before, body.aether-refresh *::after { scroll-behavior:auto; animation-duration:.01ms!important; transition-duration:.01ms!important; }
+}
+/* Legacy headings use a section-sized font; footer headings are labels. */
+html body.aether-refresh footer.footer .footer-grid h2 {
+  font:750 14px/1.3 "DM Sans",system-ui,sans-serif;
+  letter-spacing:0;
+  margin:0 0 10px;
+  color:var(--refresh-ink);
+}
+html body.aether-refresh footer.footer .footer-grid { row-gap:22px; margin-bottom:0; }
+html body.aether-refresh footer.footer .footer-grid>div>a:not(.brand) { margin:2px 0; line-height:1.65; }
+html body.aether-refresh footer.footer .footer-bottom { margin-top:14px; }

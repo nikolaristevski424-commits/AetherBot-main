@@ -1,0 +1,39 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { renderApplication } from '../lib/application-view.js';
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+const config = JSON.parse(read('vercel.json'));
+const groups = {
+  'home-workspace': ['index.html'],
+  'product-refresh': ['features', 'docs', 'faq', 'commands'],
+  'operator-refresh': ['dashboard', 'cad', 'companion', 'staff', 'profile', 'login'],
+  'staff-redesign': ['owner', 'apply', 'team', 'team/panel', 'team/applications', 'team/publishing', 'staffhandbook'],
+  'community-refresh': ['404.html', 'community', 'reviews', 'protection', 'status', 'status/incidents', 'blog', 'devlog', 'terms', 'privacy'],
+};
+test('the full site uses the shared chrome and each page group uses its workspace design', () => {
+  const pages = new Set();
+  for (const [style, names] of Object.entries(groups)) {
+    for (const name of names) {
+      const file = name.endsWith('.html') ? name : name + '/index.html';
+      pages.add(file);
+      const html = read(file);
+      assert.match(html, /<body[^>]+class="[^"]*\baether-refresh\b/, file);
+      const common = html.indexOf('/assets/workspace-chrome.css');
+      assert.ok(common > 0 && html.indexOf('/assets/' + style + '.css') > common, file);
+    }
+  }
+  for (const route of config.rewrites.filter(route => /^\/[^:]*\/index\.html$/.test(route.source))) {
+    assert.ok(pages.has(route.source.slice(1)) || route.destination.includes('page=apply-'), route.source);
+  }
+});
+test('each generated application uses the refreshed layout without changing the form contract', () => {
+  for (const role of ['staff','moderator','developer']) {
+    const html = renderApplication('apply-' + role, { username: '<QA staff>' });
+    for (const required of ['workspace-chrome.css','application-workspace-refresh.css','id="menuToggle"',
+      'data-generate','data-send-application','data-copy','&lt;QA staff&gt;','noindex,nofollow']) assert.ok(html.includes(required), required);
+    assert.ok(!html.includes('<QA staff>'));
+    assert.equal(html.includes('id="portfolio"'), role==='developer');
+  }
+});

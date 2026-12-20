@@ -18,22 +18,22 @@ export function renderApplication(page, account) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101329"><meta name="robots" content="noindex,nofollow"><title>${name} Application | Aether</title>
 <link rel="icon" href="/assets/aether-mark.webp"><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/theme.css">
-<link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/applications.css">
+<link rel="stylesheet" href="/assets/refined.css"><link rel="stylesheet" href="/assets/aether-ui.css"><link rel="stylesheet" href="/assets/applications.css"><link rel="stylesheet" href="/assets/workspace-chrome.css"><link rel="stylesheet" href="/assets/application-workspace-refresh.css">
 <script defer src="/assets/theme.js"></script><script defer src="/assets/main.js"></script><script type="module" src="/assets/applications.js"></script><script type="module" src="/assets/application-intake.js"></script>
-</head><body class="application-workspace"><a class="skip" href="#main">Skip to your application</a>
-<header class="site-header"><div class="container nav-inner">
+</head><body class="application-workspace aether-refresh"><a class="skip" href="#main">Skip to your application</a>
+<header class="site-header" id="siteHeader"><div class="container nav-inner">
 <a href="/" class="brand" aria-label="Aether home"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
-<nav class="nav-links" aria-label="Main navigation"><a href="/apply/">Open roles</a><a href="/docs/">Docs</a></nav>
-<div class="nav-actions"><a class="btn btn-ghost btn-small" href="/profile/" data-auth-link aria-label="Your profile">Your profile</a></div>
+<nav class="nav-links" id="siteNav" aria-label="Main navigation"><a href="/apply/">Open roles</a><a href="/docs/">Docs</a></nav>
+<div class="nav-actions"><a class="btn btn-ghost btn-small" href="/profile/" data-auth-link aria-label="Your profile">Your profile</a><button class="menu-toggle" id="menuToggle" type="button" aria-label="Toggle navigation" aria-controls="siteNav" aria-expanded="false">☰</button></div>
 </div></header>
 <main class="container app-workspace" id="main">
   <a class="app-back" href="/apply/">← All roles</a>
-  <div class="app-workspace-hero"><span class="app-eyebrow">TRACK ${role.number} <span>PRIVATE APPLICATION</span></span>
-    <h1>${name} application</h1><p>${escapeHtml(role.track)}. Write and review your answers here. Submit privately to Aether, or use a Discord ticket if the online queue is unavailable.</p>
+  <div class="app-workspace-hero"><span class="app-eyebrow">AETHER TEAM / ${role.number} <span>PRIVATE APPLICATION</span></span>
+    <h1>${name} application</h1><p>${escapeHtml(role.track)}. Answer three questions, preview your draft, then submit it privately.</p>
   </div>
   <div class="app-columns">
    <form class="application-form app-sheet" data-role="${role.slug}" method="dialog" autocomplete="off" aria-labelledby="form-title">
-    <header><p id="form-title" class="app-eyebrow">YOUR APPLICATION</p><p>Use specific examples. It’s fine to draw on projects or communities outside Aether.</p></header>
+    <header><h2 id="form-title">Your application</h2><p>Use specific examples. Experience outside Aether counts.</p></header>
     <fieldset><legend><span>01</span> Availability</legend>
       <label for="availability">Time zone and typical availability</label>
       <input id="availability" data-field="timezone" type="text" maxlength="120" placeholder="UTC−5, most weekday evenings" required>

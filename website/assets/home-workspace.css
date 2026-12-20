@@ -144,3 +144,10 @@ html[data-theme="dark"] body.home-workspace {
   .home-workspace .footer .footer-bottom { align-items:flex-start; gap:6px; }
 }
 @media(prefers-reduced-motion:reduce) { .home-workspace * { scroll-behavior:auto; } }
+html body.home-workspace .home-intro h1 { letter-spacing:-.065em; }
+html body.home-workspace .home-intro h1 em { letter-spacing:-.065em; }
+html body.home-workspace .site-header .nav-links a,
+html body.home-workspace .footer .home-logo,
+html body.home-workspace .footer .footer-grid p { color:var(--home-ink); }
+html body.home-workspace .site-header .aether-theme-toggle,
+html body.home-workspace .site-header .menu-toggle { color:var(--home-ink); background:var(--home-paper); border:1px solid var(--home-rule); }

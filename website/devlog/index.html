@@ -11,15 +11,18 @@
   <script defer src="/assets/control.js"></script>
 <link rel="stylesheet" href="/assets/aether-ui.css">
   <script defer src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/workspace-chrome.css">
+<link rel="stylesheet" href="/assets/community-refresh.css">
 </head>
-<body class="control ">
+<body class="public-editorial control aether-refresh">
   <a class="skip" href="#main">Skip to content</a>
   <header class="control-header"><nav class="container control-nav" aria-label="Main navigation">
     <a class="brand" href="/"><span class="brand-icon"><img src="/assets/aether-logo.webp" alt="Aether Discord Bot" width="96" height="96"></span></a>
     <a href="/protection/">Protection</a><a href="/devlog/">Devlog</a><a href="/team/">Team</a><a href="/status/">Status</a><a href="/dashboard/">Dashboard</a>
   </nav></header>
+<nav class="editorial-nav" aria-label="Related pages"><div class="container"><a href="/">Home</a><a href="/status/">Status</a><a href="/status/incidents/">Incidents</a><a href="/blog/">Blog</a><a href="/devlog/" aria-current="page">Devlog</a></div></nav>
   <main class="container control-main" id="main">
-    <div class="control-hero"><h1>Aether devlog</h1><p>Follow the changes going into Aether.</p></div>
+    <div class="control-hero"><span class="editorial-kicker">Development notes</span><h1>Aether devlog</h1><p>Follow the changes going into Aether.</p></div>
     <div id="publicDevlog" class="control-list" role="status">Loading updates…</div>
   </main>
 </body>

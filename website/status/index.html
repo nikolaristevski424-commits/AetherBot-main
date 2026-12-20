@@ -13,8 +13,10 @@
   <script defer src="/assets/main.js"></script>
   <script defer src="/assets/theme.js"></script>
   <script defer src="/assets/status.js"></script>
+<link rel="stylesheet" href="/assets/workspace-chrome.css">
+<link rel="stylesheet" href="/assets/community-refresh.css">
 </head>
-<body>
+<body class="public-editorial aether-refresh">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="siteHeader">
     <div class="container nav-inner">
@@ -30,9 +32,10 @@
       </div>
     </div>
   </header>
+<nav class="editorial-nav" aria-label="Related pages"><div class="container"><a href="/">Home</a><a href="/status/" aria-current="page">Status</a><a href="/status/incidents/">Incidents</a><a href="/blog/">Blog</a><a href="/devlog/">Devlog</a></div></nav>
   <main class="container publication-main" id="main">
     <header class="publication-heading operations-heading">
-      <div><h1>System status</h1><p>Check Aether’s services and read the latest incident reports.</p></div>
+      <div><span class="editorial-kicker">Service operations</span><h1>System status</h1><p>Check Aether’s services and read the latest incident reports.</p></div>
       <button type="button" class="btn btn-ghost" id="statusRefresh">Refresh checks</button>
     </header>
     <div class="health-summary" id="healthSummary" data-tone="unknown" role="status">

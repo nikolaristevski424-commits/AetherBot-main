@@ -408,6 +408,7 @@
         try {
             if (team) {
                 const { activity: entries } = await gate('site/team');
+                if (!Array.isArray(entries)) { team.textContent = 'Recent activity is unavailable.'; return; }
                 activity(team, entries, item => `${actionLabels[item.action]} · ${date(item.at)}`);
                 return;
             }

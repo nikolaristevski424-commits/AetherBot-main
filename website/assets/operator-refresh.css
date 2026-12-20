@@ -1,0 +1,67 @@
+/* Operator/account layer. Keeps existing console and auth component contracts. */
+body.operator-interface {
+  --op-bg:#f6f5ef; --op-surface:#fffef9; --op-rail:#e8ede3;
+  --op-line:#c8d3c7; --op-ink:#16241d; --op-mute:#46564c;
+  --op-accent:#176047; --op-soft:#dfeee6; --op-on:#fff;
+  background:var(--op-bg); color:var(--op-ink);
+  color-scheme:light;
+}
+html[data-theme="dark"] body.operator-interface, body.operator-interface[data-theme="dark"], html.dark body.operator-interface {
+  --op-bg:#111a16; --op-surface:#1c2921; --op-rail:#18241d;
+  --op-line:#476356; --op-ink:#eef5ee; --op-mute:#bacabd;
+  --op-accent:#a5dfc2; --op-soft:#253f32; --op-on:#10251b;
+  color-scheme:dark;
+}
+.operator-interface .console-bg { background:var(--op-bg); padding-block:clamp(12px,3vw,32px) 48px; }
+.operator-interface .console-shell {display:grid;grid-template-columns: minmax(170px,218px) minmax(0,1fr);width:min(1500px,100%);gap:clamp(12px,2vw,28px);margin-inline:auto;padding-inline:clamp(12px,3vw,36px);}
+.operator-interface .console-sidebar { min-width:0; border:1px solid var(--op-line);border-radius:15px;background:var(--op-rail); padding:16px 12px; align-self:start; position:sticky;top:84px; }
+.operator-interface .console-side-link,.operator-interface .console-side-label {color:var(--op-ink); }
+.operator-interface .console-side-link:is(.active,:hover,:focus-visible) {background:var(--op-soft);color:var(--op-accent);}
+.operator-interface .console-work {min-width:0;}
+.operator-interface .operator-tabs {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:14px;padding:7px;border:1px solid var(--op-line);border-radius:12px;background:var(--op-rail);}
+.operator-interface .operator-tabs a {padding:9px 12px;color:var(--op-ink);font-size:.84rem;font-weight:700;line-height:1.35;text-decoration:none;border-radius:8px;}
+.operator-interface .operator-tabs a:hover {background:var(--op-soft);}
+.operator-interface .operator-tabs [aria-current="page"] {background:var(--op-accent);color:var(--op-on);}
+.operator-interface .operator-tabs [aria-current="page"]:hover {background:var(--op-accent);color:var(--op-on);}
+.operator-interface :is(.console-topline,.panel,.metric,.community-card,.comp-panel,.login-main) {background:var(--op-surface);border-color:var(--op-line);color:var(--op-ink);min-width:0;}
+.operator-interface .console-topline {display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,260px);gap:18px;padding:clamp(16px,3vw,28px);border:1px solid var(--op-line);border-radius:15px;}
+.operator-interface .console-topline h1,.operator-interface .comp-title {font-size:clamp(1.65rem,3.5vw,2.6rem);line-height:1.12;letter-spacing:-.035em;}
+.operator-interface :is(h1,h2,h3,.panel-head,.comp-brand,.auth-route-label,.console-picker,.profile-identity,.comp-top a) {color:var(--op-ink);}
+.operator-interface :is(.console-topline p,.comp-note,.comp-muted,.comp-footer,.login-main p,.community-card p,.publication-heading p) {color:var(--op-mute);}
+.operator-interface :is(.metric,.panel,.comp-panel,.community-card) {border-radius:12px;box-shadow:none;}
+.operator-interface :is(.panels-grid,.comp-grid,.community-layout) > * {min-width:0;}
+.operator-interface :is(.console-picker,.form-stack,.ops-filters,.control-grid) :is(input,select,textarea), .operator-interface .comp-input { background:var(--op-surface);color:var(--op-ink);border-color:var(--op-line);min-width:0;max-width:100%; }
+.operator-interface :is(.btn-primary) {background:var(--op-accent);color:var(--op-on);border-color:var(--op-accent);}
+.operator-interface :is(a,button,input,select,textarea):focus-visible {outline:2px solid var(--op-accent);outline-offset:3px;}
+.operator-interface .companion {width:min(1200px,100%);margin-inline:auto;padding-inline:clamp(12px,3vw,28px);}
+.operator-interface .comp-head {flex-wrap:wrap;gap:12px;}
+.operator-interface .comp-top {flex-wrap:wrap;}
+.operator-interface .comp-stat {flex-wrap:wrap;}
+.operator-interface :is(.comp-status,.auth-route-card,.connection-box) {background:var(--op-rail);color:var(--op-ink);border-color:var(--op-line);}
+.operator-interface .login-layout {display:grid;grid-template-columns:minmax(225px,.78fr) minmax(0,1.22fr);max-width:1040px;margin:clamp(18px,4vw,56px) auto;padding-inline:clamp(12px,3vw,24px);gap:12px;background:transparent;}
+.operator-interface .login-aside {background:#163a2d;color:#fff;border-radius:15px;padding:clamp(20px,4vw,40px);min-height:0;}
+.operator-interface .login-aside h2,.operator-interface .login-aside p {color:#fff;}
+.operator-interface .login-main {border:1px solid var(--op-line);border-radius:15px;padding:clamp(18px,4vw,40px);}
+.operator-interface .operator-kicker {font-size:.72rem;letter-spacing:.12em;font-weight:750;color:#bde5cd;}
+@media(max-width:920px){.operator-interface .console-shell {grid-template-columns:minmax(0,1fr);}
+.operator-interface .console-sidebar {position:static;display:flex;flex-wrap:wrap;gap:4px;order:2;}
+.operator-interface .console-sidebar :is(.sidebar-support,.console-side-label) {width:100%;}
+.operator-interface .console-work {order:1;}
+}
+@media(max-width:600px){.operator-interface .console-topline,.operator-interface .login-layout {grid-template-columns:minmax(0,1fr);}
+.operator-interface .login-aside {order:2;}
+.operator-interface .operator-tabs a {padding:8px;}
+.operator-interface .console-picker {width:100%;}
+.operator-interface :is(.panels-grid,.comp-grid,.community-layout) {grid-template-columns:minmax(0,1fr);}
+}
+/* Repaint the full operator surface, including legacy controls and empty states. */
+html body.aether-refresh.operator-interface :is(.console-bg,.console-shell,.console-work) { background:var(--op-bg); }
+html body.aether-refresh.operator-interface :is(.console-sidebar,.sidebar-support,.operator-tabs,.connection-box) { background:var(--op-rail); border-color:var(--op-line); color:var(--op-ink); }
+html body.aether-refresh.operator-interface :is(.console-side-link,.console-side-label,.console-picker label,.panel-head h2,.metric strong,.auth-route-label) { color:var(--op-ink); }
+html body.aether-refresh.operator-interface .console-side-link:is(.active,:hover,:focus-visible) { background:var(--op-soft); color:var(--op-accent); border-color:var(--op-line); }
+html body.aether-refresh.operator-interface :is(.panel,.metric,.workspace-actions>a,.notice:not(.error):not(.success),.empty-state,.auth-route-card,.control-card,.comp-panel) { background:var(--op-surface); border-color:var(--op-line); color:var(--op-ink); box-shadow:none; }
+html body.aether-refresh.operator-interface :is(.sidebar-support-icon,.metric-icon,.item-circle) { background:var(--op-soft); color:var(--op-accent); border-color:var(--op-line); }
+html body.aether-refresh.operator-interface .metric-icon { width:30px; height:30px; display:grid; place-items:center; border-radius:5px; }
+html body.aether-refresh.operator-interface :is(.sidebar-support p,.console-topline p,.metric small,.metric span:not(.metric-icon),.panel-sub,.workspace-actions small,.empty-state p) { color:var(--op-mute); }
+html body.aether-refresh.operator-interface :is(.console-picker select,.form-stack input,.form-stack select,.form-stack textarea) { background:var(--op-surface); color:var(--op-ink); border-color:var(--op-line); }
+html body.aether-refresh.operator-interface .btn-primary { background:var(--op-accent); color:var(--op-on); border-color:var(--op-accent); box-shadow:none; }

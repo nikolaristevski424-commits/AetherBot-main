@@ -1,0 +1,93 @@
+/* Aether team, recruitment and operations. Scoped away from guild dashboards. */
+html body.staff-redesign,
+html[data-theme="light"] body.staff-redesign {
+  --aether-page: #f6f5ef; --aether-card: #fffcf4; --aether-edge: #cfd9ca;
+  --aether-text: #16241d; --aether-dim: #495b50; --aether-accent: #176047;
+  --aether-selected: #e4eee1; --staff-note: #e8efe3; --staff-action-text: #fffef7;
+  --staff-hero: #e8ede1; --staff-deep: #16241d; --staff-deep-text: #f4f8ec;
+  color: var(--aether-text); background: var(--aether-page);
+}
+html[data-theme="dark"] body.staff-redesign {
+  --aether-page: #15221c; --aether-card: #1d2e25; --aether-edge: #486150;
+  --aether-text: #edf3e8; --aether-dim: #bbcdbd; --aether-accent: #9ed6ac;
+  --aether-selected: #2e4b3a; --staff-note: #263c2f; --staff-action-text: #183523;
+  --staff-hero: #1d3227; --staff-deep: #101d16; --staff-deep-text: #f4f8ec;
+}
+body.staff-redesign :is(.control-header,.hub-footer,.footer) {
+  background: var(--aether-page); border-color: var(--aether-edge);
+}
+body.staff-redesign .control-nav { gap: 8px clamp(12px,2.1vw,29px); }
+body.staff-redesign .control-nav a { color: var(--aether-dim); }
+body.staff-redesign .control-nav a:is(:hover,[aria-current]) { color: var(--aether-accent); }
+body.staff-redesign .control-main { padding-top: clamp(24px,5vw,58px); }
+body.staff-redesign :is(.staff-editorial-hero,.hub-hero,.app-workspace-hero) {
+  position: relative; isolation: isolate; overflow: hidden; display: grid;
+  grid-template-columns: minmax(0,1.35fr) minmax(0,.65fr); align-items: end;
+  gap: clamp(19px,4vw,45px); padding: clamp(22px,5vw,58px);
+  border: 1px solid var(--aether-edge); border-top: 4px solid var(--aether-accent);
+  border-radius: 8px; background: var(--staff-hero); color: var(--aether-text);
+}
+body.staff-redesign .staff-editorial-hero::before,
+body.staff-redesign .hub-hero::before {
+  content: ""; position: absolute; inset: 0 0 0 52%; z-index: -1;
+  background: repeating-linear-gradient(135deg, transparent 0 14px, currentColor 14px 15px);
+  opacity: .08; mask-image: linear-gradient(90deg, transparent, black);
+}
+body.staff-redesign :is(.staff-editorial-hero,.hub-hero,.app-workspace-hero,.recruit-hero) h1 {
+  max-width: 16ch; margin: 9px 0 12px; color: var(--aether-text);
+  font: 750 clamp(2.35rem,5.1vw,4.6rem)/.99 var(--aether-heading, system-ui); letter-spacing: -.057em;
+}
+body.staff-redesign :is(.staff-editorial-hero,.hub-hero,.app-workspace-hero) p {
+  color: var(--aether-dim); max-width: 57ch; margin: 0; line-height: 1.55;
+}
+body.staff-redesign :is(.staff-section-label,.hub-overline,.recruit-kicker,.app-eyebrow,.handbook-label) {
+  color: var(--aether-accent); font: 750 .71rem/1.35 ui-monospace,monospace;
+  text-transform: uppercase; letter-spacing: .10em;
+}
+.staff-editorial-note,
+body.staff-redesign .hub-access-note {
+  min-width: 0; padding: clamp(14px,2vw,22px); border-radius: 6px;
+  background: var(--staff-note); border: 1px solid var(--aether-edge);
+  border-inline-start: 3px solid var(--aether-accent); color: var(--aether-text);
+}
+body.staff-redesign :is(.staff-editorial-note,.hub-access-note) :is(h2,strong) {
+  display: block; margin: 0 0 6px; color: inherit; font-weight: 780;
+}
+.staff-editorial-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--aether-accent); font-weight: 735; }
+body.staff-redesign :is(.control-card,.hub-tool,.app-sheet,.app-side section,.recruit-role) {
+  color: var(--aether-text); background: var(--aether-card); border-color: var(--aether-edge);
+  border-radius: 8px; box-shadow: none;
+}
+body.staff-redesign :is(.control-card,.app-sheet,.app-side section,.recruit-role) :is(h2,h3,label,legend,strong) { color: var(--aether-text); }
+body.staff-redesign :is(.control-card,.app-sheet,.app-side section,.recruit-role,.staff-tool-answers) :is(p,small,dd) { color: var(--aether-dim); }
+body.staff-redesign [hidden] { display: none !important; }
+body.staff-redesign :is(.control-card,.app-sheet) :is(input, textarea, select) {
+  border-color: var(--aether-edge); background: var(--aether-page); color: var(--aether-text);
+}
+body.staff-redesign :is(.btn-primary,.hub-jump,.recruit-primary) {
+  border-color: var(--aether-accent); background: var(--aether-accent); color: var(--staff-action-text);
+}
+body.staff-redesign :is(.btn-ghost,.hub-secondary) { border-color: var(--aether-edge); color: var(--aether-accent); }
+body.staff-redesign :is(a,button,input,select,textarea):focus-visible { outline: 2px solid var(--aether-accent); outline-offset: 3px; }
+body.staff-redesign .staff-tool-list button[aria-pressed=true] { color: var(--aether-text); background: var(--aether-selected); border-color: var(--aether-accent); }
+body.staff-redesign :is(.staff-tool-notice,.staff-tool-answers dt,.control-row) { color: var(--aether-text); border-color: var(--aether-edge); }
+body.staff-redesign .owner-section-nav { position: sticky; top: 0; z-index: 2; padding: 9px; border: 1px solid var(--aether-edge); background: var(--aether-page); }
+body.staff-redesign .owner-section-nav a { color: var(--aether-accent); }
+body.staff-redesign .owner-workspace { scroll-margin-top: 98px; }
+body.staff-redesign .hub-tool { border-top: 3px solid var(--aether-accent); }
+body.staff-redesign .hub-access-icon { color: var(--aether-accent); background: var(--aether-selected); }
+body.staff-redesign .recruit-hero { color: var(--aether-text); background: var(--staff-hero); border-bottom: 1px solid var(--aether-edge); }
+body.staff-redesign .recruit-hero-inner { min-height: min(540px,75vh); padding-block: clamp(43px,8vw,95px); }
+body.staff-redesign .recruit-hero h1 span { color: var(--aether-accent); }
+body.staff-redesign .recruit-hero p { color: var(--aether-dim); }
+body.staff-redesign .recruit-prep { align-self: end; }
+body.staff-redesign .recruit-prep ul { padding-inline-start: 1.35rem; line-height: 1.7; }
+body.staff-redesign .recruit-prep p { margin: 0; font-size: .89rem; }
+body.staff-redesign .recruit-role { --role-accent: var(--aether-accent); --role-glow: var(--aether-accent); border-top-color: var(--aether-accent); }
+body.staff-redesign .app-workspace-hero { grid-template-columns: minmax(0,1fr); gap: 0; margin-block: 14px 26px; }
+body.staff-redesign .app-workspace-hero > :is(h1,p) { grid-column: 1; }
+@media (max-width: 760px) {
+  body.staff-redesign :is(.staff-editorial-hero,.hub-hero,.recruit-hero-inner) { grid-template-columns: minmax(0,1fr); }
+  body.staff-redesign .recruit-hero-inner { min-height: 0; }
+  body.staff-redesign .owner-section-nav { position: static; }
+}

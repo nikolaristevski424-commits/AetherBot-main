@@ -12,8 +12,10 @@
   <link rel="stylesheet" href="/assets/aether-ui.css">
   <script defer src="/assets/main.js"></script>
   <script defer src="/assets/theme.js"></script>
+<link rel="stylesheet" href="/assets/workspace-chrome.css">
+<link rel="stylesheet" href="/assets/community-refresh.css">
 </head>
-<body>
+<body class="public-editorial aether-refresh">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="siteHeader">
     <div class="container nav-inner">
@@ -29,10 +31,11 @@
       </div>
     </div>
   </header>
+<nav class="editorial-nav" aria-label="Related pages"><div class="container"><a href="/">Home</a><a href="/status/">Status</a><a href="/status/incidents/" aria-current="page">Incidents</a><a href="/blog/">Blog</a><a href="/devlog/">Devlog</a></div></nav>
   <main class="container publication-main" id="main">
     <a class="text-action" href="/status/">← System status</a>
     <!-- publication-heading:start -->
-    <header class="publication-heading"><h1>Incident history</h1><p>Follow service interruptions, investigations, and scheduled maintenance.</p></header>
+    <header class="publication-heading"><span class="editorial-kicker">Service operations</span><h1>Incident history</h1><p>Follow service interruptions, investigations, and scheduled maintenance.</p></header>
     <!-- publication-heading:end -->
     <div class="publication-list"><!-- publication --></div>
   </main>
