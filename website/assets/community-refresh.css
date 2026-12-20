@@ -1,14 +1,14 @@
 /* Public-page layer only; operational and account workspaces keep their own shell. */
 body.public-editorial {
-  --aether-page:#f6f5ef; --aether-card:#fffef9; --aether-text:#16241d;
-  --aether-dim:#526057; --aether-edge:#d3dbd3; --aether-accent:#176047;
-  --aether-button:#176047; --aether-button-hover:#104e39; --editorial-soft:#e9efe7;
-  --aether-heading:system-ui,sans-serif; --editorial-hot:#176047;
+  --aether-page:#f5f6fc; --aether-card:#ffffff; --aether-text:#121a33;
+  --aether-dim:#4e5873; --aether-edge:#d1d1dd; --aether-accent:#4147b0;
+  --aether-button:#4147b0; --aether-button-hover:#13104e; --editorial-soft:#e6e6f0;
+  --aether-heading:system-ui,sans-serif; --editorial-hot:#4147b0;
 }
 html[data-theme="dark"] body.public-editorial {
-  --aether-page:#101d17; --aether-card:#18271f; --aether-text:#edf4ec;
-  --aether-dim:#bbcbbf; --aether-edge:#385044; --aether-accent:#8dd1ac;
-  --aether-button:#176047; --aether-button-hover:#10543d; --editorial-soft:#21382c; --editorial-hot:#8dd1ac;
+  --aether-page:#0f0e1f; --aether-card:#161629; --aether-text:#ebebf5;
+  --aether-dim:#b8b8ce; --aether-edge:#343454; --aether-accent:#8785d9;
+  --aether-button:#4147b0; --aether-button-hover:#141153; --editorial-soft:#1e1e3b; --editorial-hot:#8785d9;
 }
 body.public-editorial,html[data-theme="dark"] body.public-editorial {
   background:var(--aether-page);color:var(--aether-text);font-family:system-ui,sans-serif;

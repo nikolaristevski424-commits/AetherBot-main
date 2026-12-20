@@ -1,17 +1,17 @@
 /* Aether team, recruitment and operations. Scoped away from guild dashboards. */
 html body.staff-redesign,
 html[data-theme="light"] body.staff-redesign {
-  --aether-page: #f6f5ef; --aether-card: #fffcf4; --aether-edge: #cfd9ca;
-  --aether-text: #16241d; --aether-dim: #495b50; --aether-accent: #176047;
-  --aether-selected: #e4eee1; --staff-note: #e8efe3; --staff-action-text: #fffef7;
-  --staff-hero: #e8ede1; --staff-deep: #16241d; --staff-deep-text: #f4f8ec;
+  --aether-page: #f5f6fc; --aether-card: #ffffff; --aether-edge: #c7c9dc;
+  --aether-text: #121a33; --aether-dim: #45455f; --aether-accent: #4147b0;
+  --aether-selected: #dfe0f0; --staff-note: #e1e3f1; --staff-action-text: #fffef7;
+  --staff-hero: #dfe1ef; --staff-deep: #121a33; --staff-deep-text: #ebedf9;
   color: var(--aether-text); background: var(--aether-page);
 }
 html[data-theme="dark"] body.staff-redesign {
-  --aether-page: #15221c; --aether-card: #1d2e25; --aether-edge: #486150;
-  --aether-text: #edf3e8; --aether-dim: #bbcdbd; --aether-accent: #9ed6ac;
-  --aether-selected: #2e4b3a; --staff-note: #263c2f; --staff-action-text: #183523;
-  --staff-hero: #1d3227; --staff-deep: #101d16; --staff-deep-text: #f4f8ec;
+  --aether-page: #141324; --aether-card: #1b1a31; --aether-edge: #434366;
+  --aether-text: #e7e8f4; --aether-dim: #b7b8d1; --aether-accent: #9898dc;
+  --aether-selected: #2a2a4f; --staff-note: #23233f; --staff-action-text: #151538;
+  --staff-hero: #1b1a35; --staff-deep: #0f0e1f; --staff-deep-text: #ebedf9;
 }
 body.staff-redesign :is(.control-header,.hub-footer,.footer) {
   background: var(--aether-page); border-color: var(--aether-edge);

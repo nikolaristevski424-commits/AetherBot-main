@@ -1,15 +1,15 @@
 /* Public product pages: paper, ink, and the same green accent as HQ. */
 html[data-theme] body.product-refresh, body.product-refresh {
-  --paper:#f6f5ef; --surface:#fffef9; --ink:#16241d; --quiet:#4d6056;
-  --line:#ccd4c8; --wash:#e6ede4; --link:#176047;
+  --paper:#f5f6fc; --surface:#ffffff; --ink:#121a33; --quiet:#494865;
+  --line:#c5c7d7; --wash:#e3e3ee; --link:#4147b0;
   --aether-page:var(--paper); --aether-card:var(--surface); --aether-text:var(--ink);
   --aether-accent:var(--link); --aether-edge:var(--line); --aether-dim:var(--quiet);
   --aether-heading:system-ui,sans-serif;
   background:var(--paper); color:var(--ink); font-family:system-ui,sans-serif;
 }
 html[data-theme="dark"] body.product-refresh {
-  --paper:#15221a; --surface:#1c2b22; --ink:#eef3e9; --quiet:#b8c7bb;
-  --line:#465a4c; --wash:#26392c; --link:#9cdab9;
+  --paper:#131324; --surface:#1a1a2d; --ink:#e8e9f4; --quiet:#b4b5cb;
+  --line:#42425e; --wash:#23233c; --link:#9795e1;
 }
 html[data-theme] .product-refresh :is(.site-header,.footer,.nav-links) {background:var(--paper); border-color:var(--line); box-shadow:none}
 html[data-theme] .product-refresh :is(h1,h2,h3,h4,.nav-links a,.footer a) {color:var(--ink)}
@@ -58,7 +58,7 @@ html[data-theme] .product-refresh .feature-routes a {display:grid;grid-template-
 .product-refresh .plus-perks{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 .product-refresh .plus-designer fieldset button{border-color:var(--line)}
 html[data-theme] .product-refresh :is(.features-jump a,.plus-designer label,.plus-designer legend){color:var(--ink)}
-html[data-theme] .product-refresh .plus-sample p{color:#e2e6e2}
+html[data-theme] .product-refresh .plus-sample p{color:#e1e1e7}
 .product-refresh .directory .directory-head{padding-bottom:24px}
 .product-refresh .directory-head .dir-search{max-width:720px;margin-top:22px}
 .product-refresh .product-filter-label{display:block;margin-bottom:12px}

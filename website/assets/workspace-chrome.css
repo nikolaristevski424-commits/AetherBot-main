@@ -1,11 +1,11 @@
 /* Shared navigation and reading surface. Page-specific controls retain their own layout. */
 body.aether-refresh {
-  --refresh-bg:#f6f5ef; --refresh-panel:#fffefa; --refresh-ink:#1c2420; --refresh-soft:#e8efe6;
-  --refresh-muted:#526057; --refresh-border:#d6dbd1; --refresh-accent:#176047; --refresh-active:#fff;
+  --refresh-bg:#f5f6fc; --refresh-panel:#ffffff; --refresh-ink:#171c32; --refresh-soft:#ebedfb;
+  --refresh-muted:#4e5873; --refresh-border:#d8ddef; --refresh-accent:#4147b0; --refresh-active:#fff;
 }
 html[data-theme="dark"] body.aether-refresh {
-  --refresh-bg:#141a17; --refresh-panel:#1c2620; --refresh-ink:#eef3ec; --refresh-soft:#23332a;
-  --refresh-muted:#aebcb1; --refresh-border:#38473d; --refresh-accent:#b3e1bd; --refresh-active:#18291d;
+  --refresh-bg:#101524; --refresh-panel:#171f35; --refresh-ink:#ebecf4; --refresh-soft:#212036;
+  --refresh-muted:#aaaac0; --refresh-border:#35344b; --refresh-accent:#b8c2ff; --refresh-active:#181e3b;
 }
 body.aether-refresh:not(.home-workspace) {
   --bg:var(--refresh-bg); --paper:var(--refresh-panel); --ink:var(--refresh-ink); --muted:var(--refresh-muted);
@@ -49,7 +49,7 @@ body.aether-refresh:not(.home-workspace) .footer-bottom { border-color:var(--ref
 body.aether-refresh .staff-footer-nav { border-color:var(--refresh-border); }
 body.aether-refresh .staff-footer-title { color:var(--refresh-ink); }
 body.aether-refresh .staff-footer-nav a { color:var(--refresh-accent); background:var(--refresh-soft); border-color:var(--refresh-border); }
-body.aether-refresh :is(a,button,input,textarea,select,summary):focus-visible { outline:3px solid #48a67e; outline-offset:3px; }
+body.aether-refresh :is(a,button,input,textarea,select,summary):focus-visible { outline:3px solid #687cfa; outline-offset:3px; }
 @media(max-width:780px) {
   body.aether-refresh:not(.home-workspace) .site-header .nav-links { background:var(--refresh-panel); border-color:var(--refresh-border); }
 }
@@ -66,3 +66,34 @@ html body.aether-refresh footer.footer .footer-grid h2 {
 html body.aether-refresh footer.footer .footer-grid { row-gap:22px; margin-bottom:0; }
 html body.aether-refresh footer.footer .footer-grid>div>a:not(.brand) { margin:2px 0; line-height:1.65; }
 html body.aether-refresh footer.footer .footer-bottom { margin-top:14px; }
+
+/* The translucent mark gets a quiet dark tile instead of dissolving into the masthead. */
+body.aether-refresh { --aether-orbit:#59c7ff; --aether-violet:#ab89ff; }
+html body.aether-refresh :is(.site-header,.control-header) a.brand {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+}
+html body.aether-refresh :is(.site-header,.control-header) .brand-icon {
+  display:inline-grid;
+  width:44px;
+  height:36px;
+  flex:0 0 44px;
+  place-items:center;
+  border-radius:8px;
+  overflow:hidden;
+  background:#131e3a;
+  border:1px solid #454d84;
+  box-shadow:none;
+}
+html body.aether-refresh :is(.site-header,.control-header) .brand-icon>img {
+  width:40px;
+  height:34px;
+  max-width:none;
+  object-fit:contain;
+  object-position:center center;
+}
+.aether-wordmark { color:var(--refresh-ink); font-weight:800; font-size:1.3rem; letter-spacing:-.055em; }
+html body.aether-refresh .site-header { border-top:2px solid transparent; border-image:linear-gradient(90deg,#5284ef,#a97df2 50%,#59c7ff) 1; }
+html body.aether-refresh .site-header::after { display:none; }
+@media(max-width:390px) { html body.aether-refresh :is(.site-header,.control-header) a.brand { gap:6px; } .aether-wordmark { font-size:1.1rem; } }

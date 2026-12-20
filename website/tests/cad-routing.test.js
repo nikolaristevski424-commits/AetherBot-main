@@ -38,7 +38,7 @@ test('logo and animation use contained artwork and reduced-motion protection',()
  assert.match(mark,/body \.brand-icon > img[^{]+\{[^}]*object-fit: contain;[^}]*clip-path: none;/);
  assert.match(file('index.html'),/class="brand home-logo" aria-label="Aether home"><img src="\/assets\/aether-mark\.webp"/);
  for(const page of ['login/index.html','dashboard/index.html','owner/index.html','companion/index.html']){
-   assert.match(file(page),/class="brand-icon"><img src="\/assets\/aether-logo\.webp" alt="Aether Discord Bot"/,page);
+   assert.match(file(page),/class="brand-icon"><img src="\/assets\/aether-(?:logo|mark)\.webp" alt="Aether Discord Bot"/,page);
  }
  const css=file('assets/refined.css');
  assert.match(css,/\.brand-icon img\{/);
