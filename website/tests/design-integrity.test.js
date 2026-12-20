@@ -38,7 +38,7 @@ test('redesign respects reduced motion and avoids fake health claims',()=>{
  assert.match(css,/@media \(prefers-reduced-motion: no-preference\)/);
  assert.match(css,/html\[data-theme="dark"\]/);
  const home=read('index.html');
- assert.match(home,/Example workspace/);
+ assert.match(home,/Illustrative example/);
  assert.doesNotMatch(home,/liberty-dusk|night-sky|data-autoplay/);
  assert.doesNotMatch(home,/ILLUSTRATIVE PRODUCT PREVIEW|pill-live/);
  assert.ok(!home.includes('600Servers'));
@@ -47,7 +47,7 @@ test('redesign respects reduced motion and avoids fake health claims',()=>{
 test('installed ER:LC companion caches the latest Aether theme layer',()=>{
  const worker=read('companion/sw.js');
  assert.match(worker,/\/assets\/aether-ui\.css/);
- assert.match(worker,/aether-companion-v13/);
+ assert.match(worker,/aether-companion-v14/);
 });
 
 test('visual stylesheet syntax has balanced block delimiters',()=>{

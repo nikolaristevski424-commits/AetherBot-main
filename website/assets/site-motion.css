@@ -39,10 +39,10 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    :where(main) :is(.home-path, .hub-tool, .dir-card, .guide-step) {
+    :where(main) :is(.home-feature a, .hub-tool, .dir-card, .guide-step) {
       transition: transform 190ms cubic-bezier(.22,.72,.32,1), border-color 190ms ease-out, box-shadow 190ms ease-out;
     }
-    :where(main) :is(.home-path, .hub-tool, .dir-card, .guide-step):hover {
+    :where(main) :is(.home-feature a, .hub-tool, .dir-card, .guide-step):hover {
       transform: translateY(-2px);
     }
   }
@@ -60,11 +60,6 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .home-workspace .home-console { animation:aether-content-settle 410ms 65ms cubic-bezier(.22,.72,.32,1) both; }
-  .home-workspace .home-console::before { transform-origin:left; animation:aether-orbit-draw 550ms ease-out both; }
   .home-workspace .home-demo-list > a:hover .home-demo-arrow { transform:translate(2px,-2px); }
   .home-workspace .home-demo-arrow { transition:transform 160ms ease-out; }
-}
-@keyframes aether-orbit-draw {
-  from { transform:scaleX(.18); opacity:.42; }
-  to { transform:scaleX(1); opacity:1; }
 }

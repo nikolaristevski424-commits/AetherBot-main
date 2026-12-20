@@ -1,10 +1,10 @@
 /* Shared navigation and reading surface. Page-specific controls retain their own layout. */
 body.aether-refresh {
-  --refresh-bg:#f5f6fc; --refresh-panel:#ffffff; --refresh-ink:#171c32; --refresh-soft:#ebedfb;
-  --refresh-muted:#4e5873; --refresh-border:#d8ddef; --refresh-accent:#4147b0; --refresh-active:#fff;
+  --refresh-bg:#fbfbfd; --refresh-panel:#ffffff; --refresh-ink:#151626; --refresh-soft:#f1f2fa;
+  --refresh-muted:#4e5873; --refresh-border:#e0e2ee; --refresh-accent:#4248b5; --refresh-active:#fff;
 }
 html[data-theme="dark"] body.aether-refresh {
-  --refresh-bg:#101524; --refresh-panel:#171f35; --refresh-ink:#ebecf4; --refresh-soft:#212036;
+  --refresh-bg:#11121c; --refresh-panel:#191b2a; --refresh-ink:#ebecf4; --refresh-soft:#212036;
   --refresh-muted:#aaaac0; --refresh-border:#35344b; --refresh-accent:#b8c2ff; --refresh-active:#181e3b;
 }
 body.aether-refresh:not(.home-workspace) {
@@ -67,33 +67,26 @@ html body.aether-refresh footer.footer .footer-grid { row-gap:22px; margin-botto
 html body.aether-refresh footer.footer .footer-grid>div>a:not(.brand) { margin:2px 0; line-height:1.65; }
 html body.aether-refresh footer.footer .footer-bottom { margin-top:14px; }
 
-/* The translucent mark gets a quiet dark tile instead of dissolving into the masthead. */
-body.aether-refresh { --aether-orbit:#59c7ff; --aether-violet:#ab89ff; }
-html body.aether-refresh :is(.site-header,.control-header) a.brand {
-  display:inline-flex;
-  align-items:center;
-  gap:9px;
+/* One vector silhouette at favicon, masthead, and footer sizes. */
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon {
+  display:inline-grid; width:32px; height:32px; flex:0 0 32px; padding:0;
+  place-items:center; background:none; border:0; border-radius:7px; box-shadow:none; overflow:visible;
 }
-html body.aether-refresh :is(.site-header,.control-header) .brand-icon {
-  display:inline-grid;
-  width:44px;
-  height:36px;
-  flex:0 0 44px;
-  place-items:center;
-  border-radius:8px;
-  overflow:hidden;
-  background:#131e3a;
-  border:1px solid #454d84;
-  box-shadow:none;
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon>img {
+  width:32px; height:32px; max-width:100%; object-fit:contain;
 }
-html body.aether-refresh :is(.site-header,.control-header) .brand-icon>img {
-  width:40px;
-  height:34px;
-  max-width:none;
-  object-fit:contain;
-  object-position:center center;
-}
-.aether-wordmark { color:var(--refresh-ink); font-weight:800; font-size:1.3rem; letter-spacing:-.055em; }
-html body.aether-refresh .site-header { border-top:2px solid transparent; border-image:linear-gradient(90deg,#5284ef,#a97df2 50%,#59c7ff) 1; }
+html body.aether-refresh :is(.site-header,.control-header,.footer) a.brand { display:inline-flex; align-items:center; gap:9px; text-decoration:none; }
+.aether-wordmark { color:var(--refresh-ink); font-weight:800; font-size:1.25rem; letter-spacing:-.045em; }
+html body.aether-refresh .site-header { border-image:none; border-top:0; }
 html body.aether-refresh .site-header::after { display:none; }
-@media(max-width:390px) { html body.aether-refresh :is(.site-header,.control-header) a.brand { gap:6px; } .aether-wordmark { font-size:1.1rem; } }
+/* Do not inherit crop/overscan rules intended for the old square artwork. */
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon:has(img[src$="aether-symbol.svg"]) {
+  border:0; background:none; overflow:visible; transform:none; margin:0;
+}
+html body.aether-refresh :is(.site-header,.control-header,.footer,.comp-brand) .brand-icon>img[src$="aether-symbol.svg"] {
+  position:static; inset:auto; width:32px; height:32px; max-width:none;
+  margin:0; border-radius:7px; clip-path:none; transform:none; opacity:1;
+}
+html body.aether-refresh footer.footer .footer-grid h4 {
+  margin:0 0 8px; color:var(--refresh-ink); font:750 14px/1.35 "DM Sans",system-ui,sans-serif;
+}
