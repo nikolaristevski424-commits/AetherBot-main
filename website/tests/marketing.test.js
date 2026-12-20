@@ -23,7 +23,7 @@ test('public product pages expose the redesign and retain their existing control
   for (const id of ['previewName', 'previewAuthor', 'previewIcon', 'previewCard']) {
     assert.ok(features.includes('id="' + id + '"'));
   }
-  assert.match(features, /How to buy Aether\+/);
+  assert.match(features, /Ask about Aether\+/);
   assert.match(features, /join the official support server, and open an Aether\+ ticket/);
   assert.doesNotMatch(features, /discord\.gg|\$\d+/);
 });

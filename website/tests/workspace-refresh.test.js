@@ -22,6 +22,7 @@ test('the full site uses the shared chrome and each page group uses its workspac
       assert.match(html, /<body[^>]+class="[^"]*\baether-refresh\b/, file);
       const common = html.indexOf('/assets/workspace-chrome.css');
       assert.ok(common > 0 && html.indexOf('/assets/' + style + '.css') > common, file);
+      assert.ok(html.indexOf('/assets/site-motion.css') > common, file);
     }
   }
   for (const route of config.rewrites.filter(route => /^\/[^:]*\/index\.html$/.test(route.source))) {
@@ -36,4 +37,13 @@ test('each generated application uses the refreshed layout without changing the 
     assert.ok(!html.includes('<QA staff>'));
     assert.equal(html.includes('id="portfolio"'), role==='developer');
   }
+});
+
+test('brand-themed motion is optional and the advertised Plus upgrade has no unsupported price', () => {
+  const motion = read('assets/site-motion.css');
+  assert.match(motion, /prefers-reduced-motion: no-preference/);
+  assert.doesNotMatch(motion, /\binfinite\b|opacity:\s*0[;}]/);
+  const features = read('features/index.html');
+  assert.match(features, /\/features\/|Aether\+/);
+  assert.doesNotMatch(features, /350\s*Robux|24\/7 support/);
 });

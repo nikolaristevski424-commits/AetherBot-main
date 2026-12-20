@@ -1,15 +1,15 @@
 /* Operator/account layer. Keeps existing console and auth component contracts. */
 body.operator-interface {
-  --op-bg:#f6f5ef; --op-surface:#fffef9; --op-rail:#e8ede3;
-  --op-line:#c8d3c7; --op-ink:#16241d; --op-mute:#46564c;
-  --op-accent:#176047; --op-soft:#dfeee6; --op-on:#fff;
+  --op-bg:#f5f6fc; --op-surface:#ffffff; --op-rail:#e1e3ef;
+  --op-line:#c4c5d6; --op-ink:#121a33; --op-mute:#42425a;
+  --op-accent:#4147b0; --op-soft:#ddddf0; --op-on:#fff;
   background:var(--op-bg); color:var(--op-ink);
   color-scheme:light;
 }
 html[data-theme="dark"] body.operator-interface, body.operator-interface[data-theme="dark"], html.dark body.operator-interface {
-  --op-bg:#111a16; --op-surface:#1c2921; --op-rail:#18241d;
-  --op-line:#476356; --op-ink:#eef5ee; --op-mute:#bacabd;
-  --op-accent:#a5dfc2; --op-soft:#253f32; --op-on:#10251b;
+  --op-bg:#10101b; --op-surface:#1a1a2b; --op-rail:#161626;
+  --op-line:#434268; --op-ink:#ededf6; --op-mute:#b7b7cd;
+  --op-accent:#a09fe5; --op-soft:#222143; --op-on:#0e0e27;
   color-scheme:dark;
 }
 .operator-interface .console-bg { background:var(--op-bg); padding-block:clamp(12px,3vw,32px) 48px; }
@@ -39,10 +39,10 @@ html[data-theme="dark"] body.operator-interface, body.operator-interface[data-th
 .operator-interface .comp-stat {flex-wrap:wrap;}
 .operator-interface :is(.comp-status,.auth-route-card,.connection-box) {background:var(--op-rail);color:var(--op-ink);border-color:var(--op-line);}
 .operator-interface .login-layout {display:grid;grid-template-columns:minmax(225px,.78fr) minmax(0,1.22fr);max-width:1040px;margin:clamp(18px,4vw,56px) auto;padding-inline:clamp(12px,3vw,24px);gap:12px;background:transparent;}
-.operator-interface .login-aside {background:#163a2d;color:#fff;border-radius:15px;padding:clamp(20px,4vw,40px);min-height:0;}
+.operator-interface .login-aside {background:#14123e;color:#fff;border-radius:15px;padding:clamp(20px,4vw,40px);min-height:0;}
 .operator-interface .login-aside h2,.operator-interface .login-aside p {color:#fff;}
 .operator-interface .login-main {border:1px solid var(--op-line);border-radius:15px;padding:clamp(18px,4vw,40px);}
-.operator-interface .operator-kicker {font-size:.72rem;letter-spacing:.12em;font-weight:750;color:#bde5cd;}
+.operator-interface .operator-kicker {font-size:.72rem;letter-spacing:.12em;font-weight:750;color:#b9b9e9;}
 @media(max-width:920px){.operator-interface .console-shell {grid-template-columns:minmax(0,1fr);}
 .operator-interface .console-sidebar {position:static;display:flex;flex-wrap:wrap;gap:4px;order:2;}
 .operator-interface .console-sidebar :is(.sidebar-support,.console-side-label) {width:100%;}
