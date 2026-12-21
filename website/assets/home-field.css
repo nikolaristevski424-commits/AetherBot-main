@@ -1,0 +1,116 @@
+/* Aether homepage. The original artwork anchors the first screen; the examples own the second. */
+body.field-home {
+  --hero:#0d1020; --hero-rule:#2c3048; --hero-ink:#f7f7ff; --hero-muted:#bcc1dc;
+  --field-accent:#9ebaff;
+}
+.field-home .site-header,.field-home .site-header.sticky {
+  color:var(--hero-ink); background:var(--hero); border-bottom-color:var(--hero-rule);
+}
+.field-home .site-header .home-logo,
+html body.field-home .site-header .nav-links a { color:var(--hero-ink); }
+.field-home .site-header .nav-links a:hover { color:var(--field-accent); }
+html body.field-home .site-header :is(.menu-toggle,.aether-theme-toggle,.home-signin) {
+  color:var(--hero-ink); background:#1a1d31; border:1px solid #3d425f;
+}
+.field-home .home-hero-stage {
+  position:relative; overflow:hidden; isolation:isolate; background:var(--hero); border-bottom:0;
+}
+.field-home .home-hero {
+  grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); padding:clamp(40px,5.2vw,80px) 0 clamp(42px,5.4vw,82px);
+}
+.field-home .home-hero .home-label {
+  color:var(--field-accent); font:650 12px/1.4 ui-monospace,monospace; letter-spacing:.12em; margin-bottom:21px;
+}
+html body.field-home .home-intro h1 {
+  font-size:clamp(3rem,6.3vw,6.25rem); line-height:.97; letter-spacing:-.078em; color:var(--hero-ink);
+  text-wrap:initial;
+}
+.field-home .home-intro h1 span { color:#b6c4fb; }
+.field-home .home-intro .home-lede { color:var(--hero-muted); margin:22px 0 25px; }
+.field-home .home-intro .home-button { background:#bdcbff; border-color:#bdcbff; color:#161d43; }
+.field-home .home-intro .home-button.secondary { background:transparent; border-color:#626981; color:var(--hero-ink); }
+.field-home .home-intro .home-button.secondary:hover { border-color:#aebcff; color:#aebcff; }
+.field-home .home-intro .home-minor { color:#838da8; margin-top:16px; }
+.field-home .home-intro .home-minor a { color:#d2d9ff; text-decoration:none; }
+.field-home .home-intro .home-minor a:hover { text-decoration:underline; }
+.field-home .home-intro .home-minor span { margin-inline:5px; }
+.field-orbit {
+  --art-size:clamp(220px,34vw,460px); position:relative; min-width:0; margin:0;
+  border:1px solid #353d5e; background:#111529; border-radius:3px;
+}
+.field-art {
+  display:grid; isolation:isolate; position:relative; place-items:center; overflow:hidden;
+  aspect-ratio:1.22;
+  background-image:linear-gradient(#a5b9fc13 1px,transparent 1px),linear-gradient(90deg,#a5b9fc13 1px,transparent 1px);
+  background-size:32px 32px; background-position:center;
+}
+.field-art::before,.field-art::after {
+  content:""; position:absolute; z-index:-1; pointer-events:none; inset:0;
+}
+.field-art::before {
+  background:radial-gradient(ellipse at center,#35448645 10%,#11152904 72%);
+}
+.field-art::after {
+  inset:12px; border:1px solid #7f97e34d;
+  clip-path:polygon(0 0,16px 0,16px 1px,1px 1px,1px 16px,0 16px,0 0,100% 0,100% 16px,calc(100% - 1px) 16px,calc(100% - 1px) 1px,calc(100% - 16px) 1px,calc(100% - 16px) 0);
+}
+.field-art img {
+  z-index:1; display:block; width:min(130%,var(--art-size) * 1.32); height:auto; max-width:none; position:absolute;
+}
+.field-ring,.field-ring::after {
+  border:1px solid #91a9ff50; border-radius:50%; position:absolute; inset:8% 14%; transform:rotate(-17deg);
+}
+.field-ring::after { content:""; inset:-7px; border-style:dashed; opacity:.38; transform:none; }
+.field-orbit figcaption {
+  border-top:1px solid #353d5e; background:#151b31; padding:10px 13px; display:flex; flex-wrap:wrap; gap:5px 10px;
+  justify-content:space-between; font:650 10px/1.4 ui-monospace,monospace; letter-spacing:.08em; color:#c6cfee;
+}
+.field-showcase {
+  display:grid; grid-template-columns:minmax(0,.44fr) minmax(0,1fr);
+  align-items:center; gap:clamp(24px,5vw,72px); padding:clamp(38px,5vw,72px) 0;
+  border-bottom:1px solid var(--home-rule);
+}
+.field-showcase-intro h2 { font-weight:800; font-size:clamp(2.15rem,4.4vw,4.1rem); line-height:.99; letter-spacing:-.061em; margin:0; }
+.field-showcase-intro p:not(.home-label) { margin:16px 0; line-height:1.55; }
+.field-showcase-intro>a { font-weight:750; color:var(--home-accent); text-decoration:underline; text-underline-offset:3px; }
+.field-home .home-console { border-radius:8px; box-shadow:none; }
+.field-home .home-console-bar { padding:9px 15px; }
+.field-home .home-example-label { color:#c7d1ff; font:650 10px ui-monospace,monospace; letter-spacing:.06em; text-transform:uppercase; }
+.field-home .home-demo-tabs { gap:24px; }
+.field-home .home-demo-panel { min-height:241px; }
+.field-home .home-feature-list { border-radius:0; border-width:1px 0; }
+.field-home .home-feature { padding:22px 16px; }
+.field-home .home-feature:first-child { padding-left:0; }
+.field-home .home-roleplay { border-radius:5px; background:#171f40; }
+.field-home .home-roleplay-flow li { min-height:27px; }
+.field-home .home-roleplay-flow span { font-size:12px; }
+@media (prefers-reduced-motion:no-preference) {
+  .field-orbit { animation:field-in 520ms cubic-bezier(.2,.7,.34,1) both; }
+  .field-art img { animation:field-in 620ms 45ms cubic-bezier(.2,.7,.34,1) both; }
+  .field-ring { animation:field-ring-in 880ms ease-out both; }
+}
+@keyframes field-in {
+  from { transform:translateY(9px); opacity:.83; }
+  to { transform:translateY(0); opacity:1; }
+}
+@keyframes field-ring-in {
+  from { transform:rotate(-11deg) scale(.96); opacity:.5; }
+  to { transform:rotate(-17deg) scale(1); opacity:1; }
+}
+@media(max-width:900px) {
+  .field-home .home-hero { gap:24px; }
+  html body.field-home .home-intro h1 { font-size:clamp(2.8rem,7.4vw,4.6rem); }
+}
+@media(max-width:780px) {
+  .field-home .site-header .nav-links { background:#171c34; border-color:#38405e; }
+  .field-home .home-hero,.field-showcase { grid-template-columns:1fr; }
+  .field-home .home-hero { padding:34px 0 32px; gap:21px; }
+  .field-orbit { --art-size:clamp(180px,46vw,335px); }
+  .field-art { aspect-ratio:1.63; }
+  .field-home .home-hero .home-label { margin-bottom:14px; }
+  .field-home .home-intro .home-lede { margin:15px 0 18px; }
+  .field-showcase { gap:17px; }
+}
+@media(max-width:580px) {
+  .field-home .home-feature:first-child { padding-left:16px; }
+}
