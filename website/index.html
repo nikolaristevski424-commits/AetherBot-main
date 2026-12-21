@@ -13,18 +13,19 @@
   <link rel="stylesheet" href="/assets/aether-ui.css">
   <link rel="stylesheet" href="/assets/workspace-chrome.css">
 <link rel="stylesheet" href="/assets/home-workspace.css">
+  <link rel="stylesheet" href="/assets/home-field.css">
   <script defer src="/assets/theme.js"></script>
   <script defer src="/assets/main.js"></script>
   <script defer src="/assets/home-workspace.js"></script>
 <link rel="stylesheet" href="/assets/site-motion.css">
 </head>
-<body class="home-workspace aether-refresh">
+<body class="home-workspace field-home aether-refresh">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="siteHeader">
     <div class="container nav-inner">
       <a href="/" class="brand home-logo" aria-label="Aether home"><img src="/assets/aether-orbit.svg" alt="" width="32" height="32"><span>Aether</span></a>
       <nav id="siteNav" class="nav-links" aria-label="Main navigation">
-        <a href="#capabilities-title">Features</a><a href="#map">ER:LC</a><a href="/docs/#server-setup">Docs</a><a href="#plus-title">Aether+</a>
+        <a href="#tour">Demo</a><a href="#capabilities-title">Features</a><a href="#map">ER:LC</a><a href="/docs/#server-setup">Docs</a><a href="#plus-title">Aether+</a>
       </nav>
       <div class="nav-actions">
         <a class="home-signin" data-auth-link href="/login/?next=%2Fprofile%2F">Sign in</a>
@@ -36,19 +37,34 @@
   <main id="main">
     <div class="home-hero-stage"><section class="container home-hero" aria-labelledby="hero-title">
       <div class="home-intro">
-        <p class="home-label">Discord server management</p>
-        <h1 id="hero-title">Discord moderation<br class="hero-break"> and support</h1>
-        <p class="home-lede">Catch raids, organize support tickets, and give staff the right permissions. Start with guided setup or configure each role yourself.</p>
+        <p class="home-label">AETHER / DISCORD BOT</p>
+        <h1 id="hero-title">Run your server.<br><span>Back your staff.</span></h1>
+        <p class="home-lede">Handle moderation, support tickets, and staff permissions in Discord. Run sessions and dispatch in ER:LC.</p>
         <div class="home-actions">
           <a class="home-button" href="https://discord.com/oauth2/authorize?client_id=1528192052393808022&amp;scope=bot%20applications.commands" data-invite>Add to Discord <span aria-hidden="true">↗</span></a>
-          <a class="home-button secondary" href="/docs/#server-setup">Setup guide</a>
+          <a class="home-button secondary" href="#tour">See it in action <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="home-minor">Already using Aether? <a href="/dashboard/">Open dashboard <span aria-hidden="true">→</span></a></p>
+        <p class="home-minor"><a href="/docs/#server-setup">Read the setup guide</a><span aria-hidden="true"> / </span><a href="/dashboard/">Open dashboard</a></p>
       </div>
+      <figure class="field-orbit">
+        <div class="field-art">
+          <div aria-hidden="true" class="field-ring"></div>
+          <img src="/assets/aether-logo.webp" width="1024" height="1024" alt="Aether Discord Bot" fetchpriority="high">
+        </div>
+        <figcaption><span>AETHER</span><span>DISCORD · LIBERTY COUNTY</span></figcaption>
+      </figure>
+    </section></div>
 
+    <section class="container field-showcase" aria-labelledby="showcase-heading">
+      <div class="field-showcase-intro">
+        <p class="home-label">Product walkthrough</p>
+        <h2 id="showcase-heading">See how Aether works.</h2>
+        <p>Try a sample setup, review the staff tools, or open an example dispatch queue. Nothing here changes a Discord server.</p>
+        <a href="/commands/">Browse all commands <span aria-hidden="true">→</span></a>
+      </div>
       <section class="home-console" id="tour" aria-label="Aether workspace examples">
         <div class="home-console-bar">
-          <span class="home-demo-brand"><span class="home-logo-art"><img src="/assets/aether-logo.webp" width="1024" height="1024" alt="Aether Discord Bot" fetchpriority="high"></span><span>Aether in Discord</span></span>
+          <span class="home-demo-brand"><img src="/assets/aether-orbit.svg" width="28" height="28" alt=""> Aether workspace</span>
           <span class="home-example-label">Product demo</span>
         </div>
         <div class="home-console-inner">
@@ -89,10 +105,9 @@
       </section>
     </section>
 
-  </div>
     <section class="container home-paths" aria-labelledby="capabilities-title">
       <div class="home-path-heading">
-        <h2 id="capabilities-title">Tools for your staff</h2>
+        <h2 id="capabilities-title">The everyday tools.</h2>
         <a href="/features/">See all features <span aria-hidden="true">→</span></a>
       </div>
       <div class="home-feature-list">
@@ -116,8 +131,8 @@
 
     <aside class="container home-roleplay" id="map" aria-labelledby="dispatch-title">
       <div class="home-roleplay-copy">
-        <p class="home-label">Emergency Response: Liberty County</p>
-        <h2 id="dispatch-title">Run your ER:LC sessions</h2>
+        <p class="home-label">For Liberty County roleplay</p>
+        <h2 id="dispatch-title">From session start to last call.</h2>
         <p>Announce sessions, track staff shifts, and assign fictional calls to units. Connect your ER:LC private server for live game data.</p>
         <div class="home-path-links"><a href="/docs/#erlc-setup">ER:LC setup <span aria-hidden="true">→</span></a><a href="https://aether.wispbyte.app/cad/">Open CAD <span aria-hidden="true">↗</span></a><a href="/media/erlc-postal-map.webp">Postal map <span aria-hidden="true">↗</span></a></div>
       </div>

@@ -52,7 +52,7 @@ test('public and staff navigation share the official emblem and preserve standal
   const icon = read('assets/aether-orbit.svg');
   assert.match(icon, /viewBox="-9 -21 276 276"/);
   assert.ok(icon.includes("data:image/webp;base64," + readFileSync(new URL("../assets/aether-mark.webp", import.meta.url)).toString("base64")));
-  assert.match(read("index.html"), /class="home-logo-art"><img src="\/assets\/aether-logo\.webp"/);
+  assert.match(read("index.html"), /class="field-art"[\s\S]*?<img src="\/assets\/aether-logo\.webp"/);
   assert.doesNotMatch(icon, /<script|<text/);
   for (const page of [...Object.values(groups).flat(), 'application']) {
     const html = page === 'application' ? renderApplication('apply-staff', { username: 'Example' }) :
