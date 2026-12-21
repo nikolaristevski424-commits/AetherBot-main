@@ -22,7 +22,7 @@ html body.field-home .site-header :is(.menu-toggle,.aether-theme-toggle,.home-si
   color:var(--field-accent); font:650 12px/1.4 ui-monospace,monospace; letter-spacing:.12em; margin-bottom:21px;
 }
 html body.field-home .home-intro h1 {
-  font-size:clamp(3rem,6.3vw,6.25rem); line-height:.97; letter-spacing:-.078em; color:var(--hero-ink);
+  font-size:clamp(3rem,5.55vw,5.45rem); line-height:.97; letter-spacing:-.078em; color:var(--hero-ink);
   text-wrap:initial;
 }
 .field-home .home-intro h1 span { color:#b6c4fb; }
@@ -70,7 +70,7 @@ html body.field-home .home-intro h1 {
   align-items:center; gap:clamp(24px,5vw,72px); padding:clamp(38px,5vw,72px) 0;
   border-bottom:1px solid var(--home-rule);
 }
-.field-showcase-intro h2 { font-weight:800; font-size:clamp(2.15rem,4.4vw,4.1rem); line-height:.99; letter-spacing:-.061em; margin:0; }
+.field-showcase-intro h2 { font-weight:800; font-size:clamp(2.15rem,3.65vw,3.25rem); line-height:.99; letter-spacing:-.061em; margin:0; }
 .field-showcase-intro p:not(.home-label) { margin:16px 0; line-height:1.55; }
 .field-showcase-intro>a { font-weight:750; color:var(--home-accent); text-decoration:underline; text-underline-offset:3px; }
 .field-home .home-console { border-radius:8px; box-shadow:none; }
@@ -114,3 +114,4 @@ html body.field-home .home-intro h1 {
 @media(max-width:580px) {
   .field-home .home-feature:first-child { padding-left:16px; }
 }
+.field-home .site-header .aether-theme-toggle svg { color:#cfd7ff; }
