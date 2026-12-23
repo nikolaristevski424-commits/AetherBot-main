@@ -373,7 +373,7 @@ class PostgreSQLDatabase {
                 return result.rows.length > 0 ? result.rows[0].value : defaultValue;
             }
 
-            const structuredValue = await this.getStructuredData(parsedKey, defaultValue);
+            const structuredValue = await this.getStructuredData(parsedKey, defaultValue, { throwOnError });
             if (structuredValue !== defaultValue) {
                 return structuredValue;
             }
@@ -381,7 +381,7 @@ class PostgreSQLDatabase {
             if (canonicalKey !== key) {
                 const legacyParsed = parseKey(key);
                 if (legacyParsed.fullKey !== parsedKey.fullKey) {
-                    return await this.getStructuredData(legacyParsed, defaultValue);
+                    return await this.getStructuredData(legacyParsed, defaultValue, { throwOnError });
                 }
             }
 
@@ -595,7 +595,7 @@ class PostgreSQLDatabase {
         }
     }
 
-    async getStructuredData(parsedKey, defaultValue) {
+    async getStructuredData(parsedKey, defaultValue, { throwOnError = false } = {}) {
         try {
             switch (parsedKey.type) {
                 case 'guild_config':
@@ -701,6 +701,7 @@ class PostgreSQLDatabase {
             }
         } catch (error) {
             logger.error(`Error getting structured data for ${parsedKey.fullKey}:`, error);
+            if (throwOnError) throw error;
             return defaultValue;
         }
     }

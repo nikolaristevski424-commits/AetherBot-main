@@ -259,3 +259,23 @@ test('slash giveaway commands acknowledge before waiting behind an active schedu
     await held;
     await commandResult;
 });
+
+test('PostgreSQL strict giveaway read errors cannot be mistaken for an empty guild', async () => {
+    const { PostgreSQLDatabase } = await import('../src/utils/postgresDatabase.js');
+    const { saveGiveaway } = await import('../src/utils/giveaways.js');
+    const db = new PostgreSQLDatabase();
+    db.isConnected = true;
+    let writes = 0;
+    db.pool = { query: async sql => {
+        if (sql.includes('SELECT data FROM')) throw new Error('read outage');
+        writes++;
+        return { rows: [] };
+    } };
+    const guildId = '123456789012345678';
+    const key = 'guild:' + guildId + ':giveaways';
+    await assert.rejects(db.get(key, {}, { throwOnError: true }), /read outage/);
+    assert.deepEqual(await db.get(key, {}), {});
+    const client = { db: { get: (...args) => db.get(...args), set: (...args) => db.set(...args) } };
+    assert.equal(await saveGiveaway(client, guildId, { messageId: 'm' }), false);
+    assert.equal(writes, 0);
+});
