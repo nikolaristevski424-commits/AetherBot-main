@@ -5,6 +5,9 @@ import { logger } from '../utils/logger.js';
 import { AetherError, ErrorTypes } from '../utils/errorHandler.js';
 import { getColor, botConfig } from '../config/bot.js';
 import { getEndedGiveaways, markGiveawayEnded } from '../utils/database.js';
+import { getGuildGiveaways } from '../utils/giveaways.js';
+import { Mutex } from '../utils/mutex.js';
+import { giveawayDeadlineKey, giveawayGuildLockKey, notifyGiveawayChanged } from './giveawayScheduler.js';
 import { checkRateLimit, getRateLimitStatus } from '../utils/rateLimiter.js';
 import { logEvent, EVENT_TYPES } from './loggingService.js';
 
@@ -324,7 +327,7 @@ export async function endGiveaway(client, giveaway, guildId, endedBy) {
     }
 }
 
-export async function checkGiveaways(client) {
+export async function checkGiveaways(client, due = null) {
   try {
     if (!client.db) {
       logger.warn('Database not available for giveaway check');
@@ -341,92 +344,115 @@ export async function checkGiveaways(client) {
 
     for (const giveawayRecord of endedGiveaways) {
       try {
-        const { id: giveawayId, guild_id: guildId, message_id: messageId, data: giveawayData } = giveawayRecord;
-        const giveaway = typeof giveawayData === 'string' ? JSON.parse(giveawayData) : giveawayData;
+        const { id: giveawayId, guild_id: guildId, message_id: messageId } = giveawayRecord;
+        if (due && !due.has(giveawayDeadlineKey(guildId, messageId))) continue;
+        await Mutex.runExclusive(giveawayGuildLockKey(guildId), async () => {
+          // Re-read under the same lock used by manual end, delete and entry
+          // commands; the original due scan can be stale by the time we act.
+          const giveaway = (await getGuildGiveaways(client, guildId, { strict: true })).find(g => g.messageId === messageId);
+          if (!giveaway || ((giveaway.ended || giveaway.isEnded) && !giveaway.autoEndPending) ||
+              !(Number(giveaway.endsAt ?? giveaway.endTime) <= Date.now())) return;
+          giveaway.guildId = guildId;
 
-        const guild = client.guilds.cache.get(guildId);
-        if (!guild) {
-          logger.debug(`Guild ${guildId} not found, skipping giveaway ${messageId}`);
-          continue;
-        }
-
-        const channel = await guild.channels.fetch(giveaway.channelId).catch(() => null);
-        if (!channel) {
-          logger.debug(`Channel ${giveaway.channelId} not found for giveaway ${messageId}`);
-          continue;
-        }
-
-        const message = await channel.messages.fetch(messageId).catch(() => null);
-        if (!message) {
-          logger.debug(`Message ${messageId} not found for giveaway in channel ${giveaway.channelId}`);
-          continue;
-        }
-
-        const participants = giveaway.participants || [];
-        const winners = selectWinners(participants, giveaway.winnerCount || 1);
-
-        const winnerMentions = winners.length > 0
-          ? winners.map(id => `<@${id}>`).join(', ')
-          : 'No valid entries!';
-
-        const endedEmbed = createGiveawayEmbed(giveaway, 'ended', winners);
-
-        await message.edit({
-          embeds: [endedEmbed],
-          components: [createGiveawayButtons(true)]
-        });
-
-        giveaway.ended = true;
-        giveaway.isEnded = true;
-        giveaway.winnerIds = winners;
-        giveaway.endedAt = new Date().toISOString();
-
-        const markedSuccess = await markGiveawayEnded(client, giveawayId, giveaway);
-        if (!markedSuccess) {
-          logger.warn(`Failed to mark giveaway ${messageId} as ended in database`);
-        }
-
-        if (winners.length > 0) {
-          const winnerAnnouncement = `🎉 Congratulations ${winnerMentions}! You won the **${giveaway.prize || 'giveaway'}**! Please contact <@${giveaway.hostId}> to claim your prize.`;
-          const winnerPingMsg = await channel.send({ content: winnerAnnouncement });
-          giveaway.winnerPingMessageId = winnerPingMsg.id;
-          await markGiveawayEnded(client, giveawayId, giveaway);
-
-          try {
-            await logEvent({
-              client,
-              guildId,
-              eventType: EVENT_TYPES.GIVEAWAY_WINNER,
-              data: {
-                description: `Giveaway ended with ${winners.length} winner(s)`,
-                channelId: channel.id,
-                fields: [
-                  {
-                    name: '🎁 Prize',
-                    value: giveaway.prize || 'Mystery Prize!',
-                    inline: true
-                  },
-                  {
-                    name: '🏆 Winners',
-                    value: winners.map(id => `<@${id}>`).join(', '),
-                    inline: false
-                  },
-                  {
-                    name: '👥 Entries',
-                    value: participants.length.toString(),
-                    inline: true
-                  }
-                ]
-              }
-            });
-          } catch (error) {
-            logger.debug('Error logging giveaway winner:', error);
+          const guild = client.guilds.cache.get(guildId);
+          if (!guild) {
+            logger.debug(`Guild ${guildId} not found, skipping giveaway ${messageId}`);
+            return;
           }
-        } else {
-          await channel.send({ content: `The giveaway for **${giveaway.prize}** has ended with no valid entries.` });
-        }
 
-        logger.info(`Ended giveaway ${messageId} in guild ${guildId}`);
+          const channel = await guild.channels.fetch(giveaway.channelId).catch(() => null);
+          if (!channel) {
+            logger.debug(`Channel ${giveaway.channelId} not found for giveaway ${messageId}`);
+            return;
+          }
+
+          const message = await channel.messages.fetch(messageId).catch(() => null);
+          if (!message) {
+            logger.debug(`Message ${messageId} not found for giveaway in channel ${giveaway.channelId}`);
+            return;
+          }
+
+          const participants = giveaway.participants || [];
+          // Freeze the result before changing Discord. If editing the message
+          // fails or the process restarts, resume with exactly the same winners.
+          const winners = giveaway.autoEndPending
+            ? giveaway.winnerIds || []
+            : selectWinners(participants, giveaway.winnerCount || 1);
+          if (!giveaway.autoEndPending) {
+            giveaway.ended = true;
+            giveaway.isEnded = true;
+            giveaway.winnerIds = winners;
+            giveaway.endedAt = new Date().toISOString();
+            giveaway.autoEndPending = true;
+            if (!await markGiveawayEnded(client, giveawayId, giveaway, { onlyIfActive: true })) {
+              logger.warn(`Failed to persist giveaway ${messageId} result`);
+              return;
+            }
+          }
+
+          const winnerMentions = winners.length > 0
+            ? winners.map(id => `<@${id}>`).join(', ')
+            : 'No valid entries!';
+
+          const endedEmbed = createGiveawayEmbed(giveaway, 'ended', winners);
+
+          await message.edit({
+            embeds: [endedEmbed],
+            components: [createGiveawayButtons(true)]
+          });
+
+          // Commit completion before the non-idempotent winner ping. A failed
+          // commit retries the same embed; a restart never picks new winners.
+          giveaway.autoEndPending = false;
+          const markedSuccess = await markGiveawayEnded(client, giveawayId, giveaway);
+          if (!markedSuccess) {
+            logger.warn(`Failed to mark giveaway ${messageId} as ended in database; not announcing winners until persisted`);
+            return;
+          }
+          notifyGiveawayChanged(client, guildId, messageId, giveaway);
+
+          if (winners.length > 0) {
+            const winnerAnnouncement = `🎉 Congratulations ${winnerMentions}! You won the **${giveaway.prize || 'giveaway'}**! Please contact <@${giveaway.hostId}> to claim your prize.`;
+            const winnerPingMsg = await channel.send({ content: winnerAnnouncement });
+            giveaway.winnerPingMessageId = winnerPingMsg.id;
+            await markGiveawayEnded(client, giveawayId, giveaway);
+
+            try {
+              await logEvent({
+                client,
+                guildId,
+                eventType: EVENT_TYPES.GIVEAWAY_WINNER,
+                data: {
+                  description: `Giveaway ended with ${winners.length} winner(s)`,
+                  channelId: channel.id,
+                  fields: [
+                    {
+                      name: '🎁 Prize',
+                      value: giveaway.prize || 'Mystery Prize!',
+                      inline: true
+                    },
+                    {
+                      name: '🏆 Winners',
+                      value: winners.map(id => `<@${id}>`).join(', '),
+                      inline: false
+                    },
+                    {
+                      name: '👥 Entries',
+                      value: participants.length.toString(),
+                      inline: true
+                    }
+                  ]
+                }
+              });
+            } catch (error) {
+              logger.debug('Error logging giveaway winner:', error);
+            }
+          } else {
+            await channel.send({ content: `The giveaway for **${giveaway.prize}** has ended with no valid entries.` });
+          }
+
+          logger.info(`Ended giveaway ${messageId} in guild ${guildId}`);
+        });
       } catch (error) {
         logger.error(`Error processing giveaway:`, error);
       }

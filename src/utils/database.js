@@ -221,6 +221,44 @@ function isPostgresSqlReady(dbWrapper) {
     );
 }
 
+/** Read only active persisted deadlines, including overdue records on restart. */
+export async function getScheduledGiveaways(client) {
+    const wrapper = client?.db;
+    if (!wrapper) throw new Error('Giveaway storage unavailable');
+    if (wrapper.connectionType === 'postgresql' || isPostgresSqlReady(wrapper)) {
+        if (!isPostgresSqlReady(wrapper)) throw new Error('PostgreSQL giveaway storage unavailable');
+        const { pgConfig } = await import('../config/database/postgres.js');
+        const result = await wrapper.db.pool.query(
+            `SELECT guild_id, message_id, ends_at
+             FROM ${pgConfig.tables.giveaways}
+             WHERE ends_at IS NOT NULL
+               AND ((COALESCE((data->>'ended')::boolean, false) = false
+                     AND COALESCE((data->>'isEnded')::boolean, false) = false)
+                    OR data->>'autoEndPending' = 'true')
+             ORDER BY ends_at ASC`,
+        );
+        return result.rows;
+    }
+    return getGiveawayDeadlinesFromKv(client);
+}
+
+async function getGiveawayDeadlinesFromKv(client) {
+    const wrapper = client.db;
+    const rows = [];
+    for (const key of await wrapper.list('guild:')) {
+        if (!key.endsWith(':giveaways')) continue;
+        const guildId = key.split(':')[1];
+        const raw = unwrapReplitData(await wrapper.get(key, {}, { throwOnError: true })) || {};
+        for (const giveaway of Object.values(raw)) {
+            if (!giveaway?.messageId || ((giveaway.ended || giveaway.isEnded) && !giveaway.autoEndPending)) continue;
+            const at = Number(giveaway.endsAt ?? giveaway.endTime);
+            if (!Number.isFinite(at) || at <= 0) continue;
+            rows.push({ guild_id: guildId, message_id: giveaway.messageId, ends_at: new Date(at) });
+        }
+    }
+    return rows;
+}
+
 async function getEndedGiveawaysFromKv(client) {
     const wrapper = client?.db;
     if (!wrapper || typeof wrapper.list !== 'function' || typeof wrapper.get !== 'function') {
@@ -246,7 +284,7 @@ async function getEndedGiveawaysFromKv(client) {
         const giveaways = Array.isArray(unwrapped) ? unwrapped : Object.values(unwrapped);
 
         for (const giveaway of giveaways) {
-            if (!giveaway?.messageId || giveaway.ended || giveaway.isEnded) {
+            if (!giveaway?.messageId || ((giveaway.ended || giveaway.isEnded) && !giveaway.autoEndPending)) {
                 continue;
             }
 
@@ -282,7 +320,9 @@ export async function getEndedGiveaways(client) {
                 `SELECT id, guild_id, message_id, data, ends_at 
                  FROM ${pgConfig.tables.giveaways} 
                  WHERE ends_at <= NOW() 
-                 AND COALESCE((data->>'ended')::boolean, false) = false
+                 AND ((COALESCE((data->>'ended')::boolean, false) = false
+                       AND COALESCE((data->>'isEnded')::boolean, false) = false)
+                      OR data->>'autoEndPending' = 'true')
                  ORDER BY ends_at ASC`,
             );
 
@@ -304,7 +344,7 @@ export async function getEndedGiveaways(client) {
     }
 }
 
-export async function markGiveawayEnded(client, giveawayId, endedData) {
+export async function markGiveawayEnded(client, giveawayId, endedData, { onlyIfActive = false } = {}) {
     try {
         const wrapper = client?.db;
         if (!wrapper || typeof wrapper.get !== 'function') {
@@ -314,14 +354,15 @@ export async function markGiveawayEnded(client, giveawayId, endedData) {
         if (isPostgresSqlReady(wrapper)) {
             const { pgConfig } = await import('../config/database/postgres.js');
 
-            await wrapper.db.pool.query(
-                `UPDATE ${pgConfig.tables.giveaways} 
-                 SET data = $1, updated_at = NOW() 
-                 WHERE id = $2`,
-                [endedData, giveawayId],
+            const result = await wrapper.db.pool.query(
+                `UPDATE ${pgConfig.tables.giveaways}
+                 SET data = $1, updated_at = NOW()
+                 WHERE guild_id = $2 AND message_id = $3
+                 ${onlyIfActive ? "AND COALESCE((data->>'ended')::boolean, false) = false AND COALESCE((data->>'isEnded')::boolean, false) = false" : ""}`,
+                [endedData, endedData.guildId, endedData.messageId],
             );
 
-            return true;
+            return result.rowCount === 1;
         }
 
         const guildId = endedData?.guildId;

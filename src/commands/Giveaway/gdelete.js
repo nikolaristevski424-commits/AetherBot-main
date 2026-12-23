@@ -1,3 +1,5 @@
+import { Mutex } from '../../utils/mutex.js';
+import { giveawayGuildLockKey } from '../../services/giveawayScheduler.js';
 import { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { errorEmbed, successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
@@ -21,6 +23,8 @@ export default {
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
     async execute(interaction) {
+        if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+        return Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
         if (!interaction.inGuild()) {
             throw new AetherError(
                 'Giveaway command used outside guild',
@@ -184,6 +188,7 @@ export default {
                 ),
             ],
             flags: MessageFlags.Ephemeral,
+        });
         });
     },
 };

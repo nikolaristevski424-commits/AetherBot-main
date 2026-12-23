@@ -2,6 +2,7 @@ import { getErlcConfig } from '../erlc/erlcService.js';
 import { erlcClient } from '../erlc/erlcClient.js';
 import { ingestErlc911Calls, saveCadPlayers } from './cadService.js';
 import { logger } from '../../utils/logger.js';
+import { cadConfigCache, nextCadConfigRefreshAt } from './cadConfigCache.js';
 
 const activeGuildSyncs = new Map();
 const tracking = new Map();
@@ -99,13 +100,15 @@ export function getCadTracking(guildId) {
 
 async function updateGuild(guildId, actor) {
     const attemptedAt = Date.now();
+    let configRevision = cadConfigCache.revision(guildId);
     const interval = process.env.ERLC_APPLICATION_KEY?.trim() ? 15_000 : 25_000;
-    const note = (status, wait = interval) => tracking.set(guildId, { status, attemptedAt, retryAt: Date.now() + wait });
+    const note = (status, wait = interval) => tracking.set(guildId, { status, attemptedAt, retryAt: Date.now() + wait, configRevision });
 
     try {
-        const config = await getErlcConfig(guildId);
+        const config = await cadConfigCache.get(guildId, id => getErlcConfig(id, { strict: true }));
+        configRevision = cadConfigCache.revision(guildId);
         if (!config?.serverKey) {
-            note('unconfigured');
+            note('unconfigured', nextCadConfigRefreshAt(Date.now()) - Date.now());
             return null;
         }
 
@@ -114,10 +117,19 @@ async function updateGuild(guildId, actor) {
             response = await erlcClient.getServer(config.serverKey, ['Players', 'Staff', 'JoinLogs', 'EmergencyCalls']);
         } catch (error) {
             if (error.kind !== 'offline') throw error;
+            if (cadConfigCache.revision(guildId) !== configRevision) return { skipped: true };
+            // Record the transition to offline once; repeated identical
+            // offline replies have no new player/911 information to store.
+            const previous = tracking.get(guildId);
+            if (previous?.status === 'offline' && previous.configRevision === configRevision) {
+                note('offline', 60_000);
+                return { skipped: true };
+            }
             const result = await saveCadPlayers(guildId, actor, [], { serverOnline: false });
-            note('offline');
+            note('offline', 60_000);
             return result;
         }
+        if (cadConfigCache.revision(guildId) !== configRevision) return { skipped: true };
         const emergencyCalls = await ingestErlc911Calls(guildId, Array.isArray(response?.EmergencyCalls) ? response?.EmergencyCalls : [])
             .catch(error => {
                 logger.warn('[cad] ER:LC 911 import failed for guild ' + guildId + ': ' + error.name);
@@ -151,7 +163,7 @@ async function updateGuild(guildId, actor) {
 export function syncCadGuild(guildId, actor = null) {
     if (activeGuildSyncs.has(guildId)) return activeGuildSyncs.get(guildId);
     const entry = tracking.get(guildId);
-    if (entry?.retryAt > Date.now()) return Promise.resolve(entry.status === 'unconfigured' ? null : { skipped: true });
+    if (entry?.configRevision === cadConfigCache.revision(guildId) && entry.retryAt > Date.now()) return Promise.resolve(entry.status === 'unconfigured' ? null : { skipped: true });
     const pending = updateGuild(guildId, actor).finally(() => activeGuildSyncs.delete(guildId));
     activeGuildSyncs.set(guildId, pending);
     return pending;
@@ -161,7 +173,9 @@ export async function syncAllCadGuilds(client) {
     if (fullSyncRunning) return;
     fullSyncRunning = true;
     try {
-        for (const id of tracking.keys()) if (!client.guilds.cache.has(id)) tracking.delete(id);
+        const guildIds = new Set(client.guilds.cache.keys());
+        cadConfigCache.retain(guildIds);
+        for (const id of tracking.keys()) if (!guildIds.has(id)) tracking.delete(id);
         for (const guild of client.guilds.cache.values()) await syncCadGuild(guild.id);
     } finally {
         fullSyncRunning = false;

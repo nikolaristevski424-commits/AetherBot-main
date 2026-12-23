@@ -8,6 +8,8 @@ import {
     isGiveawayEnded 
 } from '../utils/giveaways.js';
 import { Mutex } from '../utils/mutex.js';
+import { InteractionHelper } from '../utils/interactionHelper.js';
+import { giveawayGuildLockKey } from '../services/giveawayScheduler.js';
 import { 
     selectWinners,
     isUserRateLimited,
@@ -26,9 +28,10 @@ export const giveawayJoinHandler = {
                 return replyUserError(interaction, { type: ErrorTypes.RATE_LIMIT, message: 'Please wait a moment before interacting with this giveaway again.' });
             }
 
+            if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
             await recordUserInteraction(interaction.user.id, interaction.message.id);
 
-            const lockKey = `giveaway:${interaction.message.id}`;
+            const lockKey = giveawayGuildLockKey(interaction.guildId);
             await Mutex.runExclusive(lockKey, async () => {
                 const guildGiveaways = await getGuildGiveaways(client, interaction.guildId);
                 const giveaway = guildGiveaways.find(g => g.messageId === interaction.message.id);
@@ -59,7 +62,9 @@ export const giveawayJoinHandler = {
                 participants.push(userId);
                 giveaway.participants = participants;
 
-                await saveGiveaway(client, interaction.guildId, giveaway);
+                if (!await saveGiveaway(client, interaction.guildId, giveaway)) {
+                    throw new AetherError('Giveaway entry could not be saved', ErrorTypes.DATABASE, 'Could not save your entry. Please try again.');
+                }
 
                 logger.debug(`User ${interaction.user.tag} joined giveaway ${interaction.message.id}`);
 
@@ -110,6 +115,8 @@ export const giveawayEndHandler = {
                 return replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'You need the \'Manage Server\' permission to end a giveaway.' });
             }
 
+            if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+            return await Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
             const guildGiveaways = await getGuildGiveaways(client, interaction.guildId);
             const giveaway = guildGiveaways.find(g => g.messageId === interaction.message.id);
 
@@ -140,7 +147,9 @@ export const giveawayEndHandler = {
             giveaway.endedAt = new Date().toISOString();
             giveaway.endedBy = interaction.user.id;
 
-            await saveGiveaway(client, interaction.guildId, giveaway);
+            if (!await saveGiveaway(client, interaction.guildId, giveaway)) {
+                throw new AetherError('Giveaway result could not be saved', ErrorTypes.DATABASE, 'Could not save the giveaway result. Please try again.');
+            }
 
             logger.info(`Giveaway ended via button by ${interaction.user.tag}: ${interaction.message.id}`);
 
@@ -197,6 +206,7 @@ export const giveawayEndHandler = {
                 flags: MessageFlags.Ephemeral
             });
 
+            });
         } catch (error) {
             logger.error('Error in giveaway end handler:', error);
             await handleInteractionError(interaction, error, {
@@ -226,6 +236,8 @@ export const giveawayRerollHandler = {
                 return replyUserError(interaction, { type: ErrorTypes.PERMISSION, message: 'You need the \'Manage Server\' permission to reroll a giveaway.' });
             }
 
+            if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+            return await Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
             const guildGiveaways = await getGuildGiveaways(client, interaction.guildId);
             const giveaway = guildGiveaways.find(g => g.messageId === interaction.message.id);
 
@@ -238,6 +250,9 @@ export const giveawayRerollHandler = {
                 );
             }
 
+            if (giveaway.autoEndPending) {
+                throw new AetherError('Giveaway result pending', ErrorTypes.VALIDATION, 'Wait for the automatic result to finish before rerolling.');
+            }
             if (!giveaway.ended && !giveaway.isEnded) {
                 throw new AetherError(
                     'Giveaway still active',
@@ -264,7 +279,9 @@ export const giveawayRerollHandler = {
             giveaway.rerolledAt = new Date().toISOString();
             giveaway.rerolledBy = interaction.user.id;
 
-            await saveGiveaway(client, interaction.guildId, giveaway);
+            if (!await saveGiveaway(client, interaction.guildId, giveaway)) {
+                throw new AetherError('Giveaway result could not be saved', ErrorTypes.DATABASE, 'Could not save the giveaway result. Please try again.');
+            }
 
             logger.info(`Giveaway rerolled via button by ${interaction.user.tag}: ${interaction.message.id}`);
 
@@ -319,6 +336,7 @@ export const giveawayRerollHandler = {
                 flags: MessageFlags.Ephemeral
             });
 
+            });
         } catch (error) {
             logger.error('Error in giveaway reroll handler:', error);
             await handleInteractionError(interaction, error, {

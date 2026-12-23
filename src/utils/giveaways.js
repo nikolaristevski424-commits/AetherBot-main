@@ -4,6 +4,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { logger } from './logger.js';
 import { AetherError, ErrorTypes } from './errorHandler.js';
 import { unwrapReplitData } from './database.js';
+import { notifyGiveawayChanged } from '../services/giveawayScheduler.js';
 import { 
     createGiveawayEmbed as createGiveawayEmbedService,
     createGiveawayButtons as createGiveawayButtonsService,
@@ -26,7 +27,7 @@ function arrayToGiveawayMap(giveaways) {
     return map;
 }
 
-export async function getGuildGiveaways(client, guildId) {
+export async function getGuildGiveaways(client, guildId, { strict = false } = {}) {
     try {
         if (!client.db) {
             logger.warn('Database not available for getGuildGiveaways');
@@ -34,17 +35,26 @@ export async function getGuildGiveaways(client, guildId) {
         }
 
         const key = giveawayKey(guildId);
-        const giveaways = await client.db.get(key, {});
+        const giveaways = await client.db.get(key, {}, { throwOnError: strict });
         const unwrappedGiveaways = unwrapReplitData(giveaways);
 
         if (typeof unwrappedGiveaways === 'object' && !Array.isArray(unwrappedGiveaways)) {
-            return Object.values(unwrappedGiveaways || {});
+            return structuredClone(Object.values(unwrappedGiveaways || {}));
         }
-        return Array.isArray(unwrappedGiveaways) ? unwrappedGiveaways : [];
+        return Array.isArray(unwrappedGiveaways) ? structuredClone(unwrappedGiveaways) : [];
     } catch (error) {
         logger.error(`Error getting giveaways for guild ${guildId}:`, error);
+        if (strict) throw error;
         return [];
     }
+}
+
+// File storage normally batches writes. A giveaway deadline/completion is
+// acknowledged only after the file-backed state has actually been persisted.
+async function writeGiveawayMap(client, key, value) {
+    return client.db.connectionType === 'file' && typeof client.db.setDurably === 'function'
+        ? client.db.setDurably(key, value)
+        : client.db.set(key, value);
 }
 
 export async function saveGiveaway(client, guildId, giveawayData) {
@@ -64,12 +74,13 @@ export async function saveGiveaway(client, guildId, giveawayData) {
         }
 
         const key = giveawayKey(guildId);
-        const giveaways = await getGuildGiveaways(client, guildId);
+        const giveaways = await getGuildGiveaways(client, guildId, { strict: true });
 
         const giveawayMap = arrayToGiveawayMap(giveaways);
         giveawayMap[giveawayData.messageId] = giveawayData;
         
-        await client.db.set(key, giveawayMap);
+        if (await writeGiveawayMap(client, key, giveawayMap) === false) return false;
+        notifyGiveawayChanged(client, guildId, giveawayData.messageId, giveawayData);
         
         logger.debug(`Saved giveaway ${giveawayData.messageId} in guild ${guildId}`);
         return true;
@@ -99,7 +110,7 @@ export async function deleteGiveaway(client, guildId, messageId) {
         }
 
         const key = giveawayKey(guildId);
-        const giveaways = await getGuildGiveaways(client, guildId);
+        const giveaways = await getGuildGiveaways(client, guildId, { strict: true });
 
         const giveawayMap = arrayToGiveawayMap(giveaways);
         
@@ -109,7 +120,8 @@ export async function deleteGiveaway(client, guildId, messageId) {
         }
         
         delete giveawayMap[messageId];
-        await client.db.set(key, giveawayMap);
+        if (await writeGiveawayMap(client, key, giveawayMap) === false) return false;
+        notifyGiveawayChanged(client, guildId, messageId, null);
         
         logger.debug(`Deleted giveaway ${messageId} from guild ${guildId}`);
         return true;

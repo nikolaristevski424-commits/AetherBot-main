@@ -1,3 +1,5 @@
+import { Mutex } from '../../utils/mutex.js';
+import { giveawayGuildLockKey } from '../../services/giveawayScheduler.js';
 import { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { errorEmbed, successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
@@ -24,6 +26,8 @@ export default {
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
     async execute(interaction) {
+        if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+        return Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
         if (!interaction.inGuild()) {
             throw new AetherError(
                 'Giveaway command used outside guild',
@@ -71,6 +75,9 @@ export default {
             );
         }
 
+        if (giveaway.autoEndPending) {
+            throw new AetherError('Giveaway result pending', ErrorTypes.VALIDATION, 'Wait for the automatic result to finish before rerolling.');
+        }
         if (!giveaway.isEnded && !giveaway.ended) {
             throw new AetherError(
                 `Giveaway still active: ${messageId}`,
@@ -112,11 +119,10 @@ export default {
 
         if (!channel || !channel.isTextBased()) {
 
-            await saveGiveaway(
-                interaction.client,
-                interaction.guildId,
-                updatedGiveaway,
-            );
+            if (!await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway)) {
+                throw new AetherError('Giveaway result could not be saved', ErrorTypes.DATABASE,
+                    'Could not save the giveaway result. Please try again.');
+            }
 
             logger.warn(`Could not find channel for giveaway ${messageId}, but saved new winners to database`);
 
@@ -140,11 +146,10 @@ export default {
 
         if (!message) {
 
-            await saveGiveaway(
-                interaction.client,
-                interaction.guildId,
-                updatedGiveaway,
-            );
+            if (!await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway)) {
+                throw new AetherError('Giveaway result could not be saved', ErrorTypes.DATABASE,
+                    'Could not save the giveaway result. Please try again.');
+            }
 
             const winnerMentions = newWinners
                 .map((id) => `<@${id}>`)
@@ -209,11 +214,10 @@ export default {
             });
         }
 
-        await saveGiveaway(
-            interaction.client,
-            interaction.guildId,
-            updatedGiveaway,
-        );
+        if (!await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway)) {
+            throw new AetherError('Giveaway result could not be saved', ErrorTypes.DATABASE,
+                'Could not save the giveaway result. Please try again.');
+        }
 
         const newEmbed = createGiveawayEmbed(updatedGiveaway, "reroll", newWinners);
         const newRow = createGiveawayButtons(true);
@@ -284,6 +288,7 @@ export default {
                 ),
             ],
             flags: MessageFlags.Ephemeral,
+        });
         });
     },
 };

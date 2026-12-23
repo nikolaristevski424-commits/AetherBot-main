@@ -7,12 +7,13 @@ import { rateLimit } from 'express-rate-limit';
 import cron from 'node-cron';
 
 import config from './config/application.js';
-import { initializeDatabase } from './utils/database.js';
+import { initializeDatabase, getScheduledGiveaways } from './utils/database.js';
 import { getGuildConfig } from './services/config/guildConfig.js';
 import { getServerCounters, saveServerCounters, updateCounter } from './services/serverstatsService.js';
 import { logger, startupLog, shutdownLog } from './utils/logger.js';
 import { checkBirthdays } from './services/birthdayService.js';
 import { checkGiveaways } from './services/giveawayService.js';
+import { attachGiveawayScheduler, createGiveawayScheduler } from './services/giveawayScheduler.js';
 import { loadCommands, registerCommands as registerSlashCommands } from './handlers/loaders/commandLoader.js';
 import { runSafeTask, handleTaskError, ErrorCodes } from './utils/errorHandler.js';
 import { initializeMusic } from './services/music/riffySetup.js';
@@ -266,7 +267,15 @@ class AetherClient extends Client {
     void observe();
     cron.schedule('*/15 * * * *', observe);
     cron.schedule('0 6 * * *', runSafeTask('birthday_check', () => checkBirthdays(this)));
-    cron.schedule('* * * * *', runSafeTask('giveaway_check', () => checkGiveaways(this)));
+    this.giveawayScheduler = attachGiveawayScheduler(this, createGiveawayScheduler({
+      load: () => getScheduledGiveaways(this),
+      closeDue: due => checkGiveaways(this, due),
+      onError: error => logger.warn('Giveaway deadline reconciliation failed: ' + error.message),
+    }));
+    void this.giveawayScheduler.reconcile();
+    // Safety-net for database changes not made in this process. Align with
+    // existing fifteen-minute status/counter jobs to allow scale-to-zero.
+    cron.schedule('*/15 * * * *', () => this.giveawayScheduler.reconcile());
     cron.schedule('*/15 * * * *', runSafeTask('counter_update', () => this.updateAllCounters()));
     cron.schedule('*/15 * * * * *', runSafeTask('cad_player_tracking', () => syncAllCadGuilds(this)));
     void syncAllCadGuilds(this);
@@ -359,6 +368,7 @@ class AetherClient extends Client {
       
       logger.info('Stopping cron jobs...');
       cron.getTasks().forEach(task => task.stop());
+      this.giveawayScheduler?.stop();
       logger.info('✅ Cron jobs stopped');
 
       logger.info('Stopping music players...');

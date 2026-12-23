@@ -1,3 +1,5 @@
+import { Mutex } from '../../utils/mutex.js';
+import { giveawayGuildLockKey } from '../../services/giveawayScheduler.js';
 import { SlashCommandBuilder, PermissionFlagsBits, PermissionsBitField, ChannelType, MessageFlags } from 'discord.js';
 import { errorEmbed, successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
@@ -54,8 +56,9 @@ export default {
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
     async execute(interaction) {
+        if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+        return Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
         // Defer up front: sending the giveaway message + DB write can exceed the 3s window
-        await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral });
 
         if (!interaction.inGuild()) {
             throw new AetherError(
@@ -129,7 +132,9 @@ export default {
         );
 
         if (!saved) {
-            logger.warn(`Failed to save giveaway to database: ${giveawayMessage.id}`);
+            await giveawayMessage.delete().catch(() => {});
+            throw new AetherError('Giveaway could not be saved', ErrorTypes.DATABASE,
+                'Could not save the giveaway. Please try again.');
         }
 
         try {
@@ -179,6 +184,7 @@ export default {
                 ),
             ],
             flags: MessageFlags.Ephemeral,
+        });
         });
     },
 };
