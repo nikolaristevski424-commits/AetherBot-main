@@ -1,3 +1,5 @@
+import { Mutex } from '../../utils/mutex.js';
+import { giveawayGuildLockKey } from '../../services/giveawayScheduler.js';
 import { SlashCommandBuilder, PermissionFlagsBits, MessageFlags } from 'discord.js';
 import { errorEmbed, successEmbed } from '../../utils/embeds.js';
 import { logger } from '../../utils/logger.js';
@@ -26,6 +28,8 @@ export default {
         .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
 
     async execute(interaction) {
+        if (!await InteractionHelper.safeDefer(interaction, { flags: MessageFlags.Ephemeral })) return;
+        return Mutex.runExclusive(giveawayGuildLockKey(interaction.guildId), async () => {
         if (!interaction.inGuild()) {
             throw new AetherError(
                 'Giveaway command used outside guild',
@@ -111,11 +115,10 @@ export default {
             );
         }
 
-        await saveGiveaway(
-            interaction.client,
-            interaction.guildId,
-            updatedGiveaway,
-        );
+        if (!await saveGiveaway(interaction.client, interaction.guildId, updatedGiveaway)) {
+            throw new AetherError('Giveaway completion could not be saved', ErrorTypes.DATABASE,
+                'Could not save the giveaway result. Please try again.');
+        }
 
         const newEmbed = createGiveawayEmbed(updatedGiveaway, "ended", winners);
         const newRow = createGiveawayButtons(true);
@@ -186,6 +189,7 @@ export default {
                 ),
             ],
             flags: MessageFlags.Ephemeral,
+        });
         });
     },
 };

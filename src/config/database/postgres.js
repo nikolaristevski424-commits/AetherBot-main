@@ -73,12 +73,18 @@ export function resolveSslConfig() {
     return false;
 }
 
+function minimumPoolConnections() {
+    const configured = process.env.POSTGRES_MIN_CONNECTIONS;
+    const min = configured == null || configured.trim() === '' ? 0 : Number(configured);
+    return Number.isInteger(min) && min >= 0 ? min : 0;
+}
+
 export function resolvePostgresPoolConfig() {
     const ssl = resolveSslConfig();
     const url = (process.env.POSTGRES_URL || process.env.DATABASE_URL || '').trim();
     const sharedOptions = {
         max: parseInt(process.env.POSTGRES_MAX_CONNECTIONS) || 20,
-        min: parseInt(process.env.POSTGRES_MIN_CONNECTIONS) || 2,
+        min: minimumPoolConnections(),
         idleTimeoutMillis: parseInt(process.env.POSTGRES_IDLE_TIMEOUT) || 30000,
         connectionTimeoutMillis: parseInt(process.env.POSTGRES_CONNECTION_TIMEOUT) || 10000,
         application_name: 'aether',
@@ -115,7 +121,7 @@ export const pgConfig = {
         ssl: resolveSslConfig(),
 
         max: parseInt(process.env.POSTGRES_MAX_CONNECTIONS) || 20,
-        min: parseInt(process.env.POSTGRES_MIN_CONNECTIONS) || 2,
+        min: minimumPoolConnections(),
         idleTimeoutMillis: parseInt(process.env.POSTGRES_IDLE_TIMEOUT) || 30000,
         connectionTimeoutMillis: parseInt(process.env.POSTGRES_CONNECTION_TIMEOUT) || 10000,
 

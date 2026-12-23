@@ -6,7 +6,8 @@
 // (bad key vs. offline vs. rate limited vs. outdated module all need
 // different guidance for the user, not one generic "something went wrong").
 
-import { getFromDb, setInDb, deleteFromDb } from '../../utils/database.js';
+import { db, getFromDb, deleteFromDb } from '../../utils/database.js';
+import { cadConfigCache } from '../cad/cadConfigCache.js';
 import { getErlcConfigKey, getErlcStatusMessageKey } from '../../utils/database/keys.js';
 import { erlcClient, ErlcApiError } from './erlcClient.js';
 import { decryptErlcKey, encryptErlcKey, isEncryptedErlcKey } from './erlcKeyEncryption.js';
@@ -50,8 +51,9 @@ function toAetherError(error, { operation }) {
     return error;
 }
 
-export const getErlcConfig = wrapServiceBoundary(async function getErlcConfig(guildId) {
-    const config = await getFromDb(getErlcConfigKey(guildId), null);
+export const getErlcConfig = wrapServiceBoundary(async function getErlcConfig(guildId, { strict = false } = {}) {
+    const key = getErlcConfigKey(guildId);
+    const config = strict ? await db.get(key, null, { throwOnError: true }) : await getFromDb(key, null);
     if (!config?.serverKey) return config;
 
     const serverKey = decryptErlcKey(config.serverKey);
@@ -70,7 +72,8 @@ async function persistErlcConfig(guildId, config) {
     const storedConfig = config?.serverKey
         ? { ...config, serverKey: encryptErlcKey(config.serverKey) }
         : config;
-    await setInDb(getErlcConfigKey(guildId), storedConfig);
+    if (await db.set(getErlcConfigKey(guildId), storedConfig) === false) throw new Error('Could not persist ER:LC configuration');
+    cadConfigCache.invalidate(guildId);
 }
 
 export const updateErlcConfigSettings = wrapServiceBoundary(async function updateErlcConfigSettings(guildId, updates) {
@@ -130,11 +133,12 @@ export const setErlcServerKey = wrapServiceBoundary(async function setErlcServer
 });
 
 export const clearErlcConfig = wrapServiceBoundary(async function clearErlcConfig(guildId) {
-    const existing = await getFromDb(getErlcConfigKey(guildId), null);
+    const existing = await db.get(getErlcConfigKey(guildId), null, { throwOnError: true });
     if (existing?.serverKey) {
         erlcClient.forgetKey(existing.serverKey);
     }
-    await deleteFromDb(getErlcConfigKey(guildId));
+    if (existing && await db.delete(getErlcConfigKey(guildId)) === false) throw new Error('Could not clear ER:LC configuration');
+    cadConfigCache.invalidate(guildId);
     await deleteFromDb(getErlcStatusMessageKey(guildId));
     return true;
 }, {
